@@ -26,11 +26,13 @@ Per aggiornare l'app basta ricaricare un nuovo `index.html` nello stesso reposit
 
 ## 2. Per i tuoi amici: come inserire la chiave API (2 minuti)
 
-1. Apri il link dell'app.
-2. Apri **Google AI Studio** (aistudio.google.com/app/apikey) e accedi con il tuo account Google.
-3. Se compare, accetta i termini di servizio.
-4. Premi **Create API key** («Crea chiave API»). Se ti chiede un progetto, va bene quello proposto.
-5. Copia la chiave e incollala nell'app, poi premi **Salva e prova**. Quando compare «Funziona!» hai finito.
+1. Apri il link dell'app e premi il pulsante giallo **Apri Google AI Studio**. Si apre in una nuova scheda.
+2. Accedi con un account Google, cioè la tua Gmail. Se non ne hai uno puoi crearlo gratis.
+3. La prima volta compare una finestra di benvenuto: spunta la casella per accettare i termini di servizio e continua.
+4. Arrivi nella pagina **API Keys**. Ai nuovi utenti Google crea già una chiave in automatico. Se la lista è vuota, premi **Create API key** e conferma il progetto proposto.
+5. Copia la chiave, torna nella scheda dell'app, incollala e premi **Salva e prova**. Quando compare «Funziona!» hai finito.
+
+Se Google dice che il servizio non è disponibile per regione o età: serve avere almeno 18 anni e l'età verificata nell'account Google.
 
 Da sapere:
 

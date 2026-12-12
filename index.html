@@ -105,6 +105,10 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
 .tut li::before{content:counter(t);width:40px;height:40px;border-radius:50%;background:var(--blue);color:var(--onb);display:grid;place-items:center;font:600 18px Lexend,Inter,sans-serif}
 .tut p{margin:7px 0 0}
 .keyf label{display:block;font-weight:600;margin-bottom:6px}
+.trouble{margin-top:18px;background:var(--card);border-radius:12px;padding:4px 16px}
+.trouble summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.trouble ul{padding-left:18px;margin:4px 0 12px;font-size:15px}
+.trouble li{margin-bottom:8px}
 .notes{margin:18px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
 .notes li{margin-bottom:6px}
 .msg{margin:12px 0 0;font-weight:600}
@@ -114,14 +118,25 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
   <div class="setup">
     <div>
       <h2 class="big" id="setH">Collega la tua chiave Gemini</h2>
-      <p>L'app usa l'intelligenza artificiale di Google con la <b>tua</b> chiave gratuita: così ognuno usa i propri crediti. Ci vogliono due minuti.</p>
+      <p>L'app usa l'intelligenza artificiale di Google con la <b>tua</b> chiave gratuita: così ognuno usa i propri crediti. La chiave è un codice lungo di lettere e numeri che si prende dal sito <b>Google AI Studio</b>. Anche se non ci sei mai entrato, bastano 3 minuti.</p>
+      <p><a class="btn y" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Apri Google AI Studio</a></p>
+      <p class="mut" style="font-size:14px;margin-top:6px">Si apre in una nuova scheda: questa resta aperta, ci torni alla fine.</p>
       <ol class="tut">
-        <li><p>Apri <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> e accedi con il tuo account Google.</p></li>
-        <li><p>Se compare, accetta i termini di servizio.</p></li>
-        <li><p>Premi <b>Create API key</b> («Crea chiave API»). Se ti chiede un progetto, va bene quello proposto, oppure creane uno nuovo.</p></li>
-        <li><p>Premi il pulsante di copia accanto alla chiave che compare.</p></li>
-        <li><p>Torna qui, incollala nel riquadro e premi <b>Salva e prova</b>.</p></li>
+        <li><p><b>Accedi con un account Google</b>, cioè la tua Gmail. Se non ne hai uno, premi «Crea account»: è gratis.</p></li>
+        <li><p><b>La prima volta compare una finestra di benvenuto</b> con i termini di servizio. Spunta la casella per accettarli (quelle su email e novità puoi lasciarle vuote) e premi il pulsante per continuare.</p></li>
+        <li><p><b>Arrivi nella pagina «API Keys»</b> (Chiavi API). Ai nuovi utenti Google crea già da solo un progetto e una chiave: se vedi una riga con una chiave, è la tua. Se la lista è vuota, premi <b>Create API key</b> («Crea chiave API») e conferma con il progetto che ti propone.</p></li>
+        <li><p><b>Copia la chiave</b>: premi l'icona di copia accanto alla chiave. Se non la vedi, tocca la riga della chiave per aprirla e copiala da lì.</p></li>
+        <li><p><b>Torna in questa scheda</b>, incolla la chiave nel riquadro (su iPad: tieni premuto nel riquadro → Incolla) e premi <b>Salva e prova</b>. Quando compare «Funziona!» hai finito.</p></li>
       </ol>
+      <details class="trouble">
+        <summary>Qualcosa non va?</summary>
+        <ul>
+          <li><b>Compare una pagina che dice che il servizio non è disponibile nella tua regione o per la tua età:</b> Google AI Studio richiede almeno 18 anni e l'età verificata nell'account Google. Segui le istruzioni di Google per <a href="https://support.google.com/accounts/answer/10071085" target="_blank" rel="noopener">verificare l'età</a>, poi riprova.</li>
+          <li><b>Non trovi la pagina delle chiavi:</b> nel menu a sinistra cerca «Get API key» o «API keys» (a volte è dentro «Dashboard»), oppure premi di nuovo il pulsante giallo qui sopra.</li>
+          <li><b>L'app dice che la chiave non è valida:</b> ricopiala tutta, senza spazi prima o dopo.</li>
+          <li><b>Hai cambiato dispositivo:</b> la chiave è la stessa, rientra in Google AI Studio e copiala di nuovo.</li>
+        </ul>
+      </details>
       <ul class="notes">
         <li>È gratis nei limiti del piano gratuito di Google: non serve la carta di credito.</li>
         <li>La chiave resta salvata solo su questo dispositivo e viene inviata solo a Google. Non darla a nessuno.</li>
