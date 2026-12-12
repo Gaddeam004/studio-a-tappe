@@ -83,6 +83,7 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
       </nav>
       <div class="sur" id="surw">
         <button id="surOn" class="sw" aria-pressed="true">Sorpresa attiva</button>
+        <button class="help" data-guide>Cos'è?</button>
         <label for="freq" class="sr">Frequenza delle domande a sorpresa</label>
         <select id="freq">
           <option value="spesso">Spesso (1–3 min)</option>
@@ -324,7 +325,23 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
 .mtop p{margin:2px 0 0;font-size:14px}
 .mbody{padding:22px}
 .mq{font:600 clamp(20px,3vw,26px)/1.25 Lexend,Inter,sans-serif;margin:0}
-.ma{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--card);font-size:18px}
+.mcard{max-height:calc(100dvh - 32px);overflow:auto}
+.lab{display:block;font-weight:600;margin:18px 0 6px}
+.tans{min-height:90px;resize:vertical}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px}
+.cmp div{border-radius:12px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
+.cmp .right{border:0;border-left:6px solid var(--hl);background:var(--bg)}
+.mcard .cmp div{background:var(--card)}
+.cmp span{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.cmp p{margin:0;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.aiv{margin-top:10px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--blue) 12%,transparent);font-size:16px}
+.guide ol{margin:0;padding-left:20px}
+.guide li{margin-bottom:10px}
+.guide .fq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.guide .fq div{background:var(--card);border-radius:10px;padding:8px 10px;font-size:14px}
+.guide .fq b{display:block;font-family:Lexend,Inter,sans-serif}
+.help{background:none;border:0;color:var(--blue);font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:0;min-height:44px}
+.top .help{color:#fff}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px)}
 </style>
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mh">
@@ -332,13 +349,34 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
     <div class="mtop"><h2 id="mh">Domanda a sorpresa</h2><p id="mstep"></p></div>
     <div class="mbody">
       <p id="mq" class="mq"></p>
-      <p id="ma" class="ma" hidden></p>
+      <div id="mwrite"><label for="mtyped" class="lab">Scrivi la tua risposta</label><textarea id="mtyped" class="tans" placeholder="Scrivi qui quello che ricordi…"></textarea></div>
+      <div id="mcmp"></div>
       <div class="row">
-        <button class="btn p" id="mshow">Mostra risposta</button>
+        <button class="btn p" id="mshow">Controlla la risposta</button>
+        <button class="btn" id="mskip">Non lo so</button>
+        <button class="btn" id="mai" hidden>Fammi correggere da Gemini</button>
         <button class="btn ok" id="mok" hidden>La sapevo</button>
         <button class="btn ko" id="mko" hidden>Non la sapevo</button>
         <button class="btn" id="mlater">Più tardi</button>
       </div>
+    </div>
+  </div>
+</div>
+<div id="guide" class="modal guide" hidden role="dialog" aria-modal="true" aria-labelledby="gh">
+  <div class="mcard">
+    <div class="mtop"><h2 id="gh">Domande a sorpresa: come funzionano</h2><p>Come un'interrogazione a sorpresa, ma solo su quello che hai già studiato</p></div>
+    <div class="mbody">
+      <ol>
+        <li><b>Tu studi la roadmap</b> tappa per tappa, come al solito.</li>
+        <li><b>All'improvviso compare una domanda</b> in un riquadro giallo, in qualsiasi sezione dell'app ti trovi.</li>
+        <li><b>Riguarda solo le tappe già completate e quella che stai studiando</b>: niente domande su argomenti che non hai ancora visto.</li>
+        <li><b>Scrivi la risposta e premi «Controlla»</b>: vedi la tua risposta accanto a quella esatta. Se vuoi, premi «Fammi correggere da Gemini» per avere un giudizio.</li>
+        <li><b>Dici tu se la sapevi.</b> Le domande che sbagli tornano più spesso, quelle che sai sempre meno.</li>
+      </ol>
+      <p style="margin:0 0 4px;font-weight:600">Ogni quanto arrivano (lo scegli in alto):</p>
+      <div class="fq"><div><b>Spesso</b>ogni 1–3 min</div><div><b>Ogni tanto</b>ogni 3–7 min</div><div><b>Di rado</b>ogni 8–15 min</div></div>
+      <p class="mut" style="font-size:14px;margin:0">Il tempo scorre solo mentre l'app è aperta sullo schermo. «Più tardi» rimanda la domanda di un minuto. Con l'interruttore «Sorpresa attiva» le spegni quando vuoi.</p>
+      <div class="row"><button class="btn y" id="gTry">Provala ora</button><button class="btn p" id="gOk">Ho capito</button></div>
     </div>
   </div>
 </div>
@@ -541,7 +579,7 @@ $('#genB').addEventListener('click',async()=>{
     nb.study={title:String(j.title||nb.name),steps};nb.done=steps.map(()=>false);nb.stats={};
     if(/^Quaderno \d+$/.test(nb.name))nb.name=nb.study.title;
     open=null;Q=null;sel='r';left=rnd();save();
-    clearInterval(tick);busy=false;toast('Percorso pronto: '+steps.length+' tappe');go('roadmap');return;
+    clearInterval(tick);busy=false;toast('Percorso pronto: '+steps.length+(steps.length===1?' tappa':' tappe'));go('roadmap');if(!S.seenGuide)setTimeout(openGuide,700);return;
   }catch(e){$('#genMsg').textContent=e.message||'Qualcosa è andato storto, riprova.'}
   clearInterval(tick);busy=false;const b=$('#genB');b.disabled=!nb.sources.length;
 });
@@ -569,7 +607,7 @@ function rSide(){
   $('#side').innerHTML=`<h2>Adesso</h2><p class="now">${c<t.steps.length?esc(t.steps[c].title):'Hai completato tutte le tappe'}</p>
   <div class="nums"><div><b>${qs.length}</b><span>domande</span></div><div><b>${asked}</b><span>già fatte</span></div><div><b>${w}</b><span>da ripassare</span></div></div>
   <h3>Domande a sorpresa</h3><p>Mentre studi, ogni tanto compare una domanda sulle tappe già fatte o su quella in corso. Quelle che sbagli tornano più spesso.</p>
-  <button class="btn y" id="tryS">Fammi una domanda ora</button>`;
+  <div class="row" style="align-items:center"><button class="btn y" id="tryS">Fammi una domanda ora</button><button class="help" data-guide>Come funziona?</button></div>`;
 }
 $('#road').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const t=T();
@@ -638,13 +676,21 @@ function rQuiz(){
   const q=Q.list[Q.i],s=t.steps[q.si];
   el.innerHTML=`<h2 class="big">Interrogami</h2><div class="qcard"><div class="qmeta"><span>Domanda ${Q.i+1} di ${n}</span><span>Tappa ${q.si+1}: ${esc(s?s.title:'')}</span></div>
   <div class="qbar"><i style="width:${Q.i/n*100}%"></i></div><p class="q">${esc(q.q)}</p>
-  ${Q.show?`<div class="ans">${esc(q.a)}</div><div class="row"><button class="btn ok" id="qok">La sapevo</button><button class="btn ko" id="qko">Non la sapevo</button></div>`:`<div class="row"><button class="btn p" id="qshow">Mostra risposta</button><button class="btn" id="qstop">Interrompi</button></div>`}</div>`;
+  ${Q.show?`${cmp(Q.typed,q.a,Q.ai)}<div class="row">${Q.typed&&Q.ai==null?'<button class="btn" id="qai">Fammi correggere da Gemini</button>':''}<button class="btn ok" id="qok">La sapevo</button><button class="btn ko" id="qko">Non la sapevo</button></div>`:`<label for="qans" class="lab">Scrivi la tua risposta</label><textarea id="qans" class="tans" placeholder="Scrivi qui quello che ricordi…"></textarea><div class="row"><button class="btn p" id="qshow">Controlla la risposta</button><button class="btn" id="qskip">Non lo so</button><button class="btn" id="qstop">Interrompi</button></div>`}</div>`;
+  if(!Q.show){const ta=$('#qans');if(ta)ta.focus({preventScroll:true})}
+}
+function cmp(typed,a,ai){
+  return `<div class="cmp">${typed?`<div class="mine"><span>La tua risposta</span><p>${esc(typed)}</p></div>`:''}<div class="right"><span>Risposta esatta</span><p>${esc(a)}</p></div></div>${ai?`<div class="aiv">${esc(ai)}</div>`:''}`;
+}
+async function aiCheck(q,a,typed){
+  return (await gem([{role:'user',parts:[{text:`Sei un professore gentile e preciso. Domanda: ${q}\nRisposta corretta: ${a}\nRisposta dello studente: ${typed}\nValuta la risposta dello studente in italiano, in massimo 2 frasi: inizia con "Giusta.", "Quasi giusta." oppure "Sbagliata.", poi spiega in breve cosa manca o cosa è sbagliato. Accetta parole diverse se il significato è corretto.`}]}],{temp:0.2})).trim();
 }
 $('#quiz').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='qgo'){scope=$('#qscope').value;startQuiz()}
-  else if(b.id==='qshow'){Q.show=true;rQuiz()}
-  else if(b.id==='qok'||b.id==='qko'){const q=Q.list[Q.i],ok=b.id==='qok';rec(q.k,ok);if(ok)Q.ok++;else Q.miss.push(q);Q.i++;Q.show=false;rQuiz()}
+  else if(b.id==='qshow'||b.id==='qskip'){Q.typed=b.id==='qshow'?$('#qans').value.trim():'';Q.ai=null;Q.show=true;rQuiz()}
+  else if(b.id==='qai'){const q=Q.list[Q.i],i=Q.i;Q.ai='Gemini sta correggendo…';rQuiz();aiCheck(q.q,q.a,Q.typed).then(v=>{if(Q&&Q.i===i){Q.ai=v;rQuiz()}}).catch(err=>{if(Q&&Q.i===i){Q.ai=null;rQuiz()}toast(err.message||'Correzione non riuscita')})}
+  else if(b.id==='qok'||b.id==='qko'){const q=Q.list[Q.i],ok=b.id==='qok';rec(q.k,ok);if(ok)Q.ok++;else Q.miss.push(q);Q.i++;Q.show=false;Q.typed='';Q.ai=null;rQuiz()}
   else if(b.id==='qstop'||b.id==='qnew'){Q=null;rQuiz()}
   else if(b.id==='qmiss')startQuiz(shuffle(Q.miss));
 });
@@ -692,24 +738,36 @@ $('#nbNew').addEventListener('click',()=>{newNb();open=null;Q=null;go('fonti')})
 let left=0,mOpen=false,curQ=null;
 const rnd=()=>{const r=FREQ[S.sur.freq]||FREQ.normale;return r[0]+Math.floor(Math.random()*(r[1]-r[0]))};
 left=rnd();
-setInterval(()=>{const nb=NB();if(!S.sur.on||mOpen||!nb||!nb.study||document.visibilityState!=='visible')return;if(--left<=0)fire()},1000);
+setInterval(()=>{const nb=NB();if(!S.sur.on||mOpen||gOpen||!nb||!nb.study||document.visibilityState!=='visible')return;if(--left<=0)fire()},1000);
 function fire(){
   left=rnd();const nb=NB();if(!nb||!nb.study)return false;const t=T();if(!t.steps.length)return false;
   const c=Math.min(cur(t),t.steps.length-1);
   const p=allQ(t).filter(q=>q.si<=c);if(!p.length)return false;
   let tot=0;const w=p.map(q=>{const a=t.stats[q.k]||[0,0];const x=Math.max(1,1+a[1]*2-a[0]);tot+=x;return x});
   let r=Math.random()*tot,i=0;while(i<p.length-1&&(r-=w[i])>0)i++;
-  curQ=p[i];mOpen=true;rModal(false);$('#modal').hidden=false;$('#mshow').focus();return true;
+  curQ=p[i];mOpen=true;mTyped='';mAi=null;$('#mtyped').value='';rModal(false);$('#modal').hidden=false;$('#mtyped').focus();return true;
 }
+let mTyped='',mAi=null;
 function rModal(sh){
   const s=T().steps[curQ.si];
   $('#mstep').textContent='Tappa '+(curQ.si+1)+': '+(s?s.title:'');
-  $('#mq').textContent=curQ.q;$('#ma').textContent=curQ.a;
-  $('#ma').hidden=!sh;$('#mshow').hidden=sh;$('#mok').hidden=!sh;$('#mko').hidden=!sh;
-  if(sh)$('#mok').focus();
+  $('#mq').textContent=curQ.q;
+  $('#mwrite').hidden=sh;$('#mcmp').innerHTML=sh?cmp(mTyped,curQ.a,mAi):'';
+  $('#mshow').hidden=sh;$('#mskip').hidden=sh;$('#mai').hidden=!(sh&&mTyped&&mAi==null);
+  $('#mok').hidden=!sh;$('#mko').hidden=!sh;
 }
 function closeM(){mOpen=false;$('#modal').hidden=true}
-$('#mshow').addEventListener('click',()=>rModal(true));
+$('#mshow').addEventListener('click',()=>{mTyped=$('#mtyped').value.trim();mAi=null;rModal(true);$('#mok').focus()});
+$('#mskip').addEventListener('click',()=>{mTyped='';mAi=null;rModal(true);$('#mok').focus()});
+$('#mai').addEventListener('click',()=>{const q=curQ;mAi='Gemini sta correggendo…';rModal(true);aiCheck(q.q,q.a,mTyped).then(v=>{if(curQ===q&&mOpen){mAi=v;rModal(true)}}).catch(err=>{if(curQ===q&&mOpen){mAi=null;rModal(true)}toast(err.message||'Correzione non riuscita')})});
+/* miniguida */
+function openGuide(){gOpen=true;$('#guide').hidden=false;$('#gOk').focus()}
+function closeGuide(){gOpen=false;$('#guide').hidden=true;S.seenGuide=true;saveSet()}
+let gOpen=false;
+document.addEventListener('click',e=>{if(e.target.closest('[data-guide]'))openGuide()});
+$('#gOk').addEventListener('click',closeGuide);
+$('#gTry').addEventListener('click',()=>{closeGuide();if(!fire())toast('Nessuna domanda disponibile per ora.')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&gOpen)closeGuide()});
 $('#mok').addEventListener('click',()=>{rec(curQ.k,1);closeM();toast('Giusto! Continua a studiare.')});
 $('#mko').addEventListener('click',()=>{rec(curQ.k,0);closeM();toast('Te la richiederò più avanti.')});
 $('#mlater').addEventListener('click',()=>{left=60;closeM();toast('Ok, te la rifaccio tra un minuto.')});
