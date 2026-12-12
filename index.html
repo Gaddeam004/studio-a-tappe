@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio a tappe</title>
+<meta name="description" content="Carica i tuoi file di studio: Gemini crea roadmap, mappa, interrogazione e domande a sorpresa. Usa la tua chiave API.">
+<meta name="theme-color" content="#2446c8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Studio a tappe">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--ink:light-dark(#141824,#eef1f8);--mut:light-dark(#596075,#a2aabf);--blue:light-dark(#2446c8,#8ea4ff);--onb:light-dark(#ffffff,#0f1320);--band:light-dark(#2446c8,#17255f);--card:light-dark(#f2f4fb,#171c2b);--line:light-dark(#dce1ee,#2a3249);--hl:#ffe14d;--ok:light-dark(#1b7446,#6fd39c);--ko:light-dark(#c2342b,#ff8f86)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,.btn,.tab,.st,.dot,.sw{font-family:Lexend,Inter,system-ui,sans-serif}
+[hidden]{display:none!important}
+a{color:var(--blue)}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.p{background:var(--blue);border-color:var(--blue);color:var(--onb)}
+.btn.y{background:var(--hl);border-color:var(--hl);color:#141824}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:var(--onb)}
+.btn.ko{background:var(--ko);border-color:var(--ko);color:var(--onb)}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outline:3px solid var(--hl);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+select,textarea,input[type=text],input[type=password]{font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+select{min-height:44px}
+.mut{color:var(--mut)}
+.card{background:var(--card);border-radius:16px;padding:clamp(18px,3vw,28px)}
+h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding-top:max(22px,env(safe-area-inset-top,0px))}
+.app{margin:0 0 6px;font-weight:600;opacity:.85;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.app button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font:600 14px Lexend,Inter,sans-serif;cursor:pointer}
+.top h1{margin:0;font-size:clamp(30px,5vw,50px);line-height:1.05;font-weight:600}
+.bar{height:12px;background:rgba(255,255,255,.22);border-radius:99px;margin:20px 0 8px;overflow:hidden;max-width:720px}
+.bar i{display:block;height:100%;width:0;background:var(--hl);border-radius:99px;transition:width .4s}
+.prog{margin:0;opacity:.9}
+.ctl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-top:22px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+.tab[aria-current=page]{background:var(--hl);color:#141824}
+.tab:disabled{opacity:.4;cursor:default}
+.sur{display:flex;gap:8px;align-items:center}
+.sw{min-height:44px;padding:0 14px 0 44px;border-radius:99px;border:0;background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:15px;cursor:pointer;position:relative}
+.sw::before{content:"";position:absolute;left:10px;top:50%;width:24px;height:14px;margin-top:-7px;border-radius:99px;background:rgba(255,255,255,.35)}
+.sw::after{content:"";position:absolute;left:12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-pressed=true]::before{background:var(--hl)}
+.sw[aria-pressed=true]::after{left:24px;background:#141824}
+.sur select{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3);width:auto}
+.sur option{color:#141824;background:#fff}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div class="app"><span>Studio a tappe</span><span><button id="toNb">Quaderni</button> <button id="toSet">Impostazioni</button></span></div>
+    <h1 id="ttl">Studio a tappe</h1>
+    <div id="progw" hidden><div class="bar" aria-hidden="true"><i id="bar"></i></div><p id="prog" class="prog"></p></div>
+    <div class="ctl">
+      <nav class="tabs" aria-label="Sezioni">
+        <button class="tab" data-v="fonti">Fonti</button>
+        <button class="tab" data-v="roadmap" data-need="study">Roadmap</button>
+        <button class="tab" data-v="mappa" data-need="study">Mappa</button>
+        <button class="tab" data-v="interroga" data-need="study">Interrogami</button>
+        <button class="tab" data-v="chiedi" data-need="src">Chiedi</button>
+      </nav>
+      <div class="sur" id="surw">
+        <button id="surOn" class="sw" aria-pressed="true">Sorpresa attiva</button>
+        <label for="freq" class="sr">Frequenza delle domande a sorpresa</label>
+        <select id="freq">
+          <option value="spesso">Spesso (1–3 min)</option>
+          <option value="normale">Ogni tanto (3–7 min)</option>
+          <option value="raro">Di rado (8–15 min)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+<div class="wrap">
+
+<style>
+.setup{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}}
+.tut{counter-reset:t;list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
+.tut li{counter-increment:t;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.tut li::before{content:counter(t);width:40px;height:40px;border-radius:50%;background:var(--blue);color:var(--onb);display:grid;place-items:center;font:600 18px Lexend,Inter,sans-serif}
+.tut p{margin:7px 0 0}
+.keyf label{display:block;font-weight:600;margin-bottom:6px}
+.notes{margin:18px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
+.notes li{margin-bottom:6px}
+.msg{margin:12px 0 0;font-weight:600}
+.msg.e{color:var(--ko)}.msg.g{color:var(--ok)}
+</style>
+<section id="v-setup" hidden>
+  <div class="setup">
+    <div>
+      <h2 class="big" id="setH">Collega la tua chiave Gemini</h2>
+      <p>L'app usa l'intelligenza artificiale di Google con la <b>tua</b> chiave gratuita: così ognuno usa i propri crediti. Ci vogliono due minuti.</p>
+      <ol class="tut">
+        <li><p>Apri <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> e accedi con il tuo account Google.</p></li>
+        <li><p>Se compare, accetta i termini di servizio.</p></li>
+        <li><p>Premi <b>Create API key</b> («Crea chiave API»). Se ti chiede un progetto, va bene quello proposto, oppure creane uno nuovo.</p></li>
+        <li><p>Premi il pulsante di copia accanto alla chiave che compare.</p></li>
+        <li><p>Torna qui, incollala nel riquadro e premi <b>Salva e prova</b>.</p></li>
+      </ol>
+      <ul class="notes">
+        <li>È gratis nei limiti del piano gratuito di Google: non serve la carta di credito.</li>
+        <li>La chiave resta salvata solo su questo dispositivo e viene inviata solo a Google. Non darla a nessuno.</li>
+        <li>Con il piano gratuito Google può usare ciò che invii per migliorare i suoi prodotti: evita documenti personali o riservati.</li>
+        <li>Se studi su iPad e PC, incolla la stessa chiave su tutti e due.</li>
+      </ul>
+    </div>
+    <div class="card keyf">
+      <label for="key">La tua chiave API</label>
+      <input type="password" id="key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Incolla qui la chiave">
+      <div class="row"><button class="btn p" id="keySave">Salva e prova</button><button class="btn" id="keyShow">Mostra</button><button class="btn" id="keyDel" hidden>Rimuovi chiave</button></div>
+      <p id="keyMsg" class="msg" role="status"></p>
+      <div id="modelw" hidden>
+        <label for="model" style="margin-top:18px">Modello Gemini</label>
+        <select id="model"></select>
+        <p class="mut" style="font-size:14px;margin:6px 0 0">Va bene quello scelto in automatico. Se ricevi errori di limite, prova un modello «Flash-Lite».</p>
+        <div class="row"><button class="btn" id="setBack">Torna allo studio</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.drop{border:3px dashed var(--blue);border-radius:18px;padding:clamp(24px,5vw,56px);text-align:center;background:var(--card);cursor:pointer;display:block}
+.drop.over{background:color-mix(in srgb,var(--hl) 35%,var(--card))}
+.drop b{display:block;font:600 clamp(22px,3vw,30px)/1.2 Lexend,Inter,sans-serif;margin-bottom:8px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.srcs{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.srcs li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:10px 12px}
+.srcs .ic{flex:none;width:44px;height:44px;border-radius:10px;background:var(--blue);color:var(--onb);display:grid;place-items:center;font:600 12px Lexend,Inter,sans-serif}
+.srcs .nm{flex:1;overflow-wrap:anywhere}
+.srcs .nm small{display:block;color:var(--mut)}
+.srcs button{flex:none}
+.gen{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.gen .btn{min-height:54px;font-size:17px;padding:0 24px}
+.paste{margin-top:18px}
+.paste summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.paste textarea{min-height:140px;margin-top:8px}
+.ntitle{display:flex;gap:10px;align-items:end;margin-bottom:18px;flex-wrap:wrap}
+.ntitle div{flex:1 1 260px}
+.ntitle label{display:block;font-weight:600;margin-bottom:6px}
+</style>
+<section id="v-fonti" hidden>
+  <div class="ntitle"><div><label for="nbName">Nome del quaderno</label><input type="text" id="nbName"></div></div>
+  <label class="drop" id="drop" for="files">
+    <input type="file" id="files" multiple accept=".pdf,.docx,.txt,.md,image/*,application/pdf,text/plain">
+    <b>Carica uno o più file</b>
+    <span class="mut">PDF, Word, testo o foto delle pagine. Puoi trascinarli qui.</span>
+  </label>
+  <details class="paste"><summary>Oppure incolla del testo</summary>
+    <label for="pasteT" class="sr">Testo da aggiungere come fonte</label>
+    <textarea id="pasteT" placeholder="Incolla appunti, un articolo, un capitolo…"></textarea>
+    <div class="row"><button class="btn" id="pasteAdd">Aggiungi come fonte</button></div>
+  </details>
+  <ul id="srcs" class="srcs"></ul>
+  <div class="gen"><button class="btn p" id="genB" disabled>Crea il percorso di studio</button><span id="genMsg" class="mut" role="status"></span></div>
+</section>
+
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.lay{grid-template-columns:minmax(0,1fr)}}
+.road{list-style:none;padding:0;margin:0}
+.road li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;position:relative;padding-bottom:20px}
+.road li::before{content:"";position:absolute;left:23px;top:50px;bottom:2px;width:2px;background:var(--line)}
+.road li:last-child::before{display:none}
+.road li.ok::before{background:var(--blue)}
+.dot{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--mut);font-weight:600;font-size:18px;cursor:pointer}
+.road li.ok .dot{background:var(--blue);border-color:var(--blue);color:var(--onb)}
+.road li.now .dot{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 5px var(--hl)}
+.st{display:block;width:100%;min-height:48px;text-align:left;background:none;border:0;padding:4px 0;color:var(--ink);font-size:clamp(19px,2.2vw,22px);font-weight:600;line-height:1.25;cursor:pointer}
+.st small{display:block;font:400 14px/1.4 Inter,system-ui,sans-serif;color:var(--mut);margin-top:4px}
+.road li.now .st small{color:var(--blue);font-weight:600}
+.det{background:var(--card);border-radius:14px;padding:clamp(16px,2.5vw,24px);margin-top:8px}
+.det p{margin:0 0 12px;max-width:68ch}
+.det dl{margin:16px 0 0;display:grid;gap:10px}
+.det dt{display:inline;font-weight:600;background:linear-gradient(transparent 55%,var(--hl) 55%);color:var(--ink);padding:0 2px}
+.det dd{margin:2px 0 0;color:var(--mut)}
+.side{position:sticky;top:16px;background:var(--card);border-radius:16px;padding:22px}
+@media(max-width:860px){.side{position:static}}
+.side h2{margin:0;font-size:15px;color:var(--mut);font-weight:600}
+.side .now{font-family:Lexend,Inter,sans-serif;font-size:22px;font-weight:600;line-height:1.2;margin:4px 0 18px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.nums div{background:var(--bg);border-radius:10px;padding:10px}
+.nums b{display:block;font:600 26px/1.1 Lexend,Inter,sans-serif;color:var(--blue)}
+.nums span{font-size:13px;color:var(--mut)}
+.side h3{font-size:17px;margin:0 0 6px}
+.side p{margin:0 0 14px;font-size:15px}
+</style>
+<section id="v-roadmap" hidden>
+  <div class="lay"><ol id="road" class="road"></ol><aside id="side" class="side"></aside></div>
+</section>
+
+<style>
+.mapw{position:relative;display:grid;grid-template-columns:170px minmax(0,1fr);gap:0 56px;align-items:center;min-width:700px;padding:14px 4px}
+#lines{position:absolute;left:0;top:0;pointer-events:none;fill:none;stroke:var(--blue);stroke-width:2;opacity:.45;overflow:visible}
+.mapw button{position:relative;z-index:1;cursor:pointer;text-align:left;border-radius:12px;font:600 15px/1.25 Lexend,Inter,sans-serif}
+.mroot{background:var(--blue);color:var(--onb);border:0;padding:18px 16px;font-size:20px!important}
+.mcol{display:grid;gap:22px}
+.mrow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 56px;align-items:center}
+.mstep{background:var(--card);color:var(--ink);border:2px solid var(--blue);padding:12px 14px;min-height:48px}
+.mstep.ok{background:var(--blue);color:var(--onb)}
+.mcons{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.mcon{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px 12px;min-height:40px;font-weight:500!important;font-family:Inter,sans-serif!important}
+.mapw button.on{outline:3px solid var(--hl);outline-offset:2px}
+.minfo{margin-top:18px;background:var(--card);border-radius:14px;padding:18px 20px;max-width:760px}
+.minfo h3{margin:0 0 6px;font-size:20px}
+.minfo p{margin:0 0 10px}
+</style>
+<section id="v-mappa" hidden>
+  <h2 class="big">Mappa dell'argomento</h2>
+  <p class="mut">Tocca un nodo per leggere la spiegazione. Le tappe piene sono quelle completate.</p>
+  <div class="scroll"><div id="mapw" class="mapw"></div></div>
+  <div id="minfo" class="minfo"></div>
+</section>
+
+<style>
+.qbox{max-width:760px}
+.qstart label{display:block;font-weight:600;margin:18px 0 6px}
+.qstart select{max-width:520px}
+.qcard{background:var(--card);border-radius:18px;padding:clamp(20px,4vw,40px);margin-top:16px}
+.qmeta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:14px}
+.qcard .q{font:600 clamp(22px,3vw,30px)/1.2 Lexend,Inter,sans-serif;margin:16px 0 0}
+.ans{margin-top:20px;padding:16px 18px;border-radius:12px;background:var(--bg);border-left:6px solid var(--hl);font-size:18px}
+.qbar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:12px}
+.qbar i{display:block;height:100%;background:var(--blue)}
+.score{font:600 clamp(48px,8vw,80px)/1 Lexend,Inter,sans-serif;color:var(--blue);margin:10px 0}
+.miss{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.miss li{background:var(--bg);border-radius:10px;padding:10px 14px}
+.miss b{display:block}
+</style>
+<section id="v-interroga" hidden><div id="quiz" class="qbox"></div></section>
+
+<style>
+.chat{max-width:820px;display:grid;gap:12px}
+.bub{padding:14px 16px;border-radius:16px;max-width:88%;overflow-wrap:anywhere}
+.bub p{margin:0 0 8px}.bub p:last-child{margin:0}
+.bub.u{justify-self:end;background:var(--blue);color:var(--onb);border-bottom-right-radius:4px}
+.bub.m{justify-self:start;background:var(--card);border-bottom-left-radius:4px}
+.bub.w{color:var(--mut);font-style:italic}
+.ask{max-width:820px;margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.ask textarea{min-height:52px;max-height:200px;resize:vertical}
+.ask .btn{min-height:52px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;max-width:820px}
+.chips button{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font:500 14px Inter,sans-serif;cursor:pointer}
+</style>
+<section id="v-chiedi" hidden>
+  <h2 class="big">Chiedi alle tue fonti</h2>
+  <p class="mut">Le risposte si basano solo sui file di questo quaderno.</p>
+  <div id="chat" class="chat"></div>
+  <div class="chips" id="chips">
+    <button>Riassumi le fonti in 10 punti</button>
+    <button>Quali sono i concetti più importanti?</button>
+    <button>Fammi un esempio pratico</button>
+    <button>Cosa potrebbero chiedermi all'interrogazione?</button>
+  </div>
+  <form class="ask" id="askF"><label for="askT" class="sr">La tua domanda</label><textarea id="askT" placeholder="Scrivi una domanda sulle tue fonti…"></textarea><button class="btn p" id="askB">Invia</button></form>
+  <div class="row"><button class="btn" id="chatClr">Cancella conversazione</button></div>
+</section>
+
+<style>
+.tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:18px 0 0}
+.tc{background:var(--card);border-radius:14px;padding:18px;border:2px solid transparent}
+.tc.cur{border-color:var(--blue)}
+.tc h3{margin:0 0 4px;font-size:19px;overflow-wrap:anywhere}
+.tc p{margin:0;color:var(--mut);font-size:14px}
+.tc .row{margin-top:12px;gap:8px}
+.tc .btn{min-height:40px;padding:0 12px;font-size:14px}
+</style>
+<section id="v-quaderni" hidden>
+  <h2 class="big">I tuoi quaderni</h2>
+  <p class="mut">Ogni quaderno ha le sue fonti, il suo percorso e i suoi progressi, salvati su questo dispositivo.</p>
+  <div class="row"><button class="btn p" id="nbNew">Nuovo quaderno</button></div>
+  <div id="nbl" class="tl"></div>
+</section>
+
+</div>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:rgba(8,12,28,.6);display:grid;place-items:center;padding:16px}
+.mcard{width:100%;max-width:540px;background:var(--bg);border-radius:18px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.mtop{background:var(--hl);color:#141824;padding:16px 22px}
+.mtop h2{margin:0;font-size:22px}
+.mtop p{margin:2px 0 0;font-size:14px}
+.mbody{padding:22px}
+.mq{font:600 clamp(20px,3vw,26px)/1.25 Lexend,Inter,sans-serif;margin:0}
+.ma{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--card);font-size:18px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px)}
+</style>
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mh">
+  <div class="mcard">
+    <div class="mtop"><h2 id="mh">Domanda a sorpresa</h2><p id="mstep"></p></div>
+    <div class="mbody">
+      <p id="mq" class="mq"></p>
+      <p id="ma" class="ma" hidden></p>
+      <div class="row">
+        <button class="btn p" id="mshow">Mostra risposta</button>
+        <button class="btn ok" id="mok" hidden>La sapevo</button>
+        <button class="btn ko" id="mko" hidden>Non la sapevo</button>
+        <button class="btn" id="mlater">Più tardi</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API='https://generativelanguage.googleapis.com/v1beta/';
+const MAMMOTH='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+const FREQ={spesso:[60,180],normale:[180,420],raro:[480,900]};
+const VIEWS=['setup','fonti','roadmap','mappa','interroga','chiedi','quaderni'];
+const MAXINLINE=18*1024*1024;
+
+/* ---------- impostazioni (localStorage) ---------- */
+const LK='studio-gemini-set';
+let S={key:'',model:'gemini-flash-latest',cur:null,sur:{on:true,freq:'normale'}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}
+const saveSet=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}};
+
+/* ---------- quaderni (IndexedDB) ---------- */
+let NBS=[];
+const idb=new Promise((res,rej)=>{try{const r=indexedDB.open('studio-gemini',1);r.onupgradeneeded=()=>r.result.createObjectStore('nb',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const tx=(mode,fn)=>idb.then(d=>new Promise((res,rej)=>{const t=d.transaction('nb',mode);const out=fn(t.objectStore('nb'));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)}));
+const dbAll=()=>tx('readonly',s=>s.getAll());
+let saveT;
+function save(){saveSet();clearTimeout(saveT);const nb=NB();if(!nb)return;saveT=setTimeout(()=>{tx('readwrite',s=>{s.put(nb)}).catch(()=>toast('Non riesco a salvare su questo dispositivo'))},300)}
+const dbDel=id=>tx('readwrite',s=>{s.delete(id)});
+const NB=()=>NBS.find(n=>n.id===S.cur)||null;
+function newNb(){const n={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'Quaderno '+(NBS.length+1),sources:[],study:null,done:[],stats:{},chat:[],created:Date.now()};NBS.push(n);S.cur=n.id;save();return n}
+
+/* ---------- util ---------- */
+let toastT;
+function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},3200)}
+const libP={};
+function loadJs(u){return libP[u]||(libP[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>{delete libP[u];rej(new Error('lib'))};document.head.appendChild(s)}))}
+const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
+const kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function md(t){return String(t).split(/\n{2,}/).map(p=>'<p>'+esc(p).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')+'</p>').join('')}
+
+/* ---------- Gemini ---------- */
+class ApiErr extends Error{constructor(m,c){super(m);this.code=c}}
+function apiErr(status,j){
+  const m=(j&&j.error&&j.error.message)||'';
+  if(status===400&&/api key/i.test(m))return new ApiErr('La chiave API non è valida. Ricopiala da Google AI Studio.',400);
+  if(status===401||status===403)return new ApiErr('Google ha rifiutato la chiave. Controlla di averla copiata tutta, oppure creane una nuova.',status);
+  if(status===404)return new ApiErr('Questo modello non è disponibile: scegline un altro in Impostazioni.',404);
+  if(status===429)return new ApiErr('Hai raggiunto il limite gratuito di Google per ora. Aspetta un minuto (o fino a domani) e riprova, oppure scegli un modello Flash-Lite in Impostazioni.',429);
+  if(status===413||/too large|exceeds/i.test(m))return new ApiErr('I file sono troppo grandi per una sola richiesta. Togli qualche fonte e riprova.',413);
+  return new ApiErr('Errore da Google'+(m?': '+m:' ('+status+')'),status);
+}
+async function gem(contents,o={}){
+  if(!S.key)throw new ApiErr('Manca la chiave API.',0);
+  const body={contents,generationConfig:{temperature:o.temp==null?0.4:o.temp}};
+  if(o.system)body.systemInstruction={parts:[{text:o.system}]};
+  if(o.schema){body.generationConfig.responseMimeType='application/json';body.generationConfig.responseSchema=o.schema}
+  let r;
+  try{r=await fetch(API+'models/'+encodeURIComponent(S.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body),signal:o.signal})}
+  catch(e){if(e.name==='AbortError')throw e;throw new ApiErr('Non riesco a contattare Google. Controlla la connessione.',0)}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw apiErr(r.status,j);
+  const c=j.candidates&&j.candidates[0];
+  const t=c&&c.content&&c.content.parts?c.content.parts.map(p=>p.thought?'':(p.text||'')).join(''):'';
+  if(!t)throw new ApiErr(j.promptFeedback&&j.promptFeedback.blockReason?'Google ha bloccato la richiesta per i suoi filtri di sicurezza.':'Gemini non ha risposto, riprova.',0);
+  return t;
+}
+async function listModels(){
+  const r=await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':S.key}}).catch(()=>{throw new ApiErr('Non riesco a contattare Google. Controlla la connessione.',0)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw apiErr(r.status,j);
+  return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/i.test(m.name)&&!/image|tts|embed|live|audio|robotics|computer/i.test(m.name)).map(m=>({id:m.name.replace(/^models\//,''),label:m.displayName||m.name}));
+}
+const ver=id=>{const m=id.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
+function pickBest(ms){
+  const stable=ms.filter(m=>/flash/.test(m.id)&&!/lite|preview|exp/.test(m.id)).sort((a,b)=>ver(b.id)-ver(a.id));
+  return (stable[0]||ms.find(m=>/flash/.test(m.id))||ms[0]||{id:'gemini-flash-latest'}).id;
+}
+function fillModels(ms){
+  const sel=$('#model');const list=ms.slice();
+  if(!list.some(m=>m.id===S.model))list.unshift({id:S.model,label:S.model});
+  sel.innerHTML=list.map(m=>`<option value="${esc(m.id)}"${m.id===S.model?' selected':''}>${esc(m.label)}${m.label!==m.id?' ('+esc(m.id)+')':''}</option>`).join('');
+}
+const srcParts=nb=>nb.sources.flatMap((s,i)=>[{text:'--- FONTE '+(i+1)+': '+s.name+' ---'},s.kind==='inline'?{inlineData:{mimeType:s.mime,data:s.data}}:{text:s.text}]);
+
+/* ---------- impostazioni / chiave ---------- */
+function keyMsg(m,cls){const e=$('#keyMsg');e.textContent=m;e.className='msg '+(cls||'')}
+$('#keyShow').addEventListener('click',()=>{const k=$('#key');k.type=k.type==='password'?'text':'password';$('#keyShow').textContent=k.type==='password'?'Mostra':'Nascondi'});
+$('#keySave').addEventListener('click',async()=>{
+  const k=$('#key').value.trim();if(!k){keyMsg('Incolla prima la chiave.','e');return}
+  const old=S.key;S.key=k;const b=$('#keySave');b.disabled=true;keyMsg('Controllo la chiave…');
+  try{
+    let ms=[];try{ms=await listModels()}catch(e){if(e.code&&e.code!==404)throw e}
+    if(ms.length&&!ms.some(m=>m.id===S.model))S.model=pickBest(ms);
+    try{await gem([{role:'user',parts:[{text:'Rispondi solo: OK'}]}],{temp:0})}
+    catch(e){if(e.code===404&&ms.length){S.model=pickBest(ms.filter(m=>m.id!==S.model));await gem([{role:'user',parts:[{text:'Rispondi solo: OK'}]}],{temp:0})}else throw e}
+    saveSet();fillModels(ms);keyMsg('Funziona! Chiave salvata su questo dispositivo.','g');
+    $('#modelw').hidden=false;$('#keyDel').hidden=false;rTabs();
+    if(!NBS.length)newNb();
+    setTimeout(()=>{if(view==='setup')go('fonti')},900);
+  }catch(e){S.key=old;keyMsg(e.message,'e')}
+  b.disabled=false;
+});
+$('#keyDel').addEventListener('click',()=>{S.key='';saveSet();$('#key').value='';$('#keyDel').hidden=true;$('#modelw').hidden=true;keyMsg('Chiave rimossa da questo dispositivo.');rTabs()});
+$('#model').addEventListener('change',e=>{S.model=e.target.value;saveSet();toast('Modello cambiato')});
+$('#setBack').addEventListener('click',()=>go(NB()&&NB().study?'roadmap':'fonti'));
+
+/* ---------- viste ---------- */
+let view='fonti';
+function rTabs(){
+  const nb=NB();
+  document.querySelectorAll('.tab').forEach(b=>{const need=b.dataset.need;b.disabled=!S.key||!nb||(need==='study'&&!nb.study)||(need==='src'&&!nb.sources.length)});
+  $('#surw').hidden=!(nb&&nb.study);
+}
+function rHead(){
+  const nb=NB(),t=nb&&nb.study;
+  $('#ttl').textContent=t?t.title:nb?nb.name:'Studio a tappe';
+  $('#progw').hidden=!t;
+  if(t){const n=t.steps.length,d=nb.done.filter(Boolean).length;$('#bar').style.width=(n?d/n*100:0)+'%';$('#prog').textContent=d+' tappe su '+n+' completate'}
+  $('#surOn').setAttribute('aria-pressed',String(S.sur.on));$('#surOn').textContent=S.sur.on?'Sorpresa attiva':'Sorpresa spenta';$('#freq').value=S.sur.freq;
+  rTabs();
+}
+function render(){
+  const nb=NB();
+  if(!S.key&&view!=='setup')view='setup';
+  if(S.key&&!nb&&view!=='setup'&&view!=='quaderni')view='quaderni';
+  if(nb&&['roadmap','mappa','interroga'].includes(view)&&!nb.study)view='fonti';
+  if(nb&&view==='chiedi'&&!nb.sources.length)view='fonti';
+  VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==view});
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
+  rHead();
+  ({setup:rSetup,fonti:rFonti,roadmap:rRoad,mappa:rMap,interroga:rQuiz,chiedi:rChat,quaderni:rNbs})[view]();
+}
+function go(v){view=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();scrollTo({top:0})}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+$('#toNb').addEventListener('click',()=>go('quaderni'));
+$('#toSet').addEventListener('click',()=>go('setup'));
+function rSetup(){
+  $('#setH').textContent=S.key?'Impostazioni':'Collega la tua chiave Gemini';
+  $('#keyDel').hidden=!S.key;$('#modelw').hidden=!S.key;
+  if(S.key&&!$('#key').value)$('#key').value=S.key;
+  if(S.key&&!$('#model').options.length)fillModels([]);
+}
+
+/* ---------- fonti ---------- */
+function rFonti(){
+  const nb=NB();if(!nb)return;
+  $('#nbName').value=nb.name;
+  const kind=s=>s.mime==='application/pdf'?'PDF':s.kind==='inline'?'FOTO':s.name.toLowerCase().endsWith('.docx')?'WORD':'TESTO';
+  $('#srcs').innerHTML=nb.sources.map((s,i)=>`<li><span class="ic">${kind(s)}</span><span class="nm">${esc(s.name)}<small>${kb(s.size)}</small></span><button class="btn" data-rm="${i}" aria-label="Rimuovi ${esc(s.name)}">Rimuovi</button></li>`).join('');
+  const b=$('#genB');b.disabled=!nb.sources.length||busy;
+  b.textContent=nb.study?'Rigenera il percorso con queste fonti':'Crea il percorso di studio';
+  if(!busy)$('#genMsg').textContent=nb.sources.length?(nb.study?'Rigenerando, i progressi del percorso attuale si azzerano.':nb.sources.length+' fonti pronte.'):'Carica almeno un file per iniziare.';
+}
+$('#nbName').addEventListener('change',e=>{const nb=NB();if(!nb)return;nb.name=e.target.value.trim()||nb.name;save();rHead()});
+async function addFiles(list){
+  const nb=NB();if(!nb)return;
+  let total=nb.sources.filter(s=>s.kind==='inline').reduce((n,s)=>n+s.data.length,0);
+  for(const f of list){
+    const n=f.name.toLowerCase();
+    try{
+      let s;
+      if(n.endsWith('.pdf')||f.type==='application/pdf')s={kind:'inline',mime:'application/pdf',data:await b64(f)};
+      else if(f.type.startsWith('image/'))s={kind:'inline',mime:/^image\/(png|jpeg|webp|heic|heif)$/.test(f.type)?f.type:'image/jpeg',data:await b64(f)};
+      else if(n.endsWith('.docx')){$('#genMsg').textContent='Leggo '+f.name+'…';await loadJs(MAMMOTH);const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});s={kind:'text',text:r.value}}
+      else if(n.endsWith('.doc')){toast(f.name+': i vecchi file .doc non sono supportati, salvalo come .docx o PDF');continue}
+      else s={kind:'text',text:await f.text()};
+      if(s.kind==='inline'){if(total+s.data.length>MAXINLINE){toast(f.name+' è troppo grande: il totale di PDF e foto deve restare sotto circa 13 MB');continue}total+=s.data.length}
+      else if(!s.text.trim()){toast(f.name+' è vuoto');continue}
+      s.name=f.name;s.size=f.size;nb.sources.push(s);
+    }catch(e){toast('Non riesco a leggere '+f.name)}
+  }
+  save();rFonti();rTabs();
+}
+$('#files').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
+const drop=$('#drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
+$('#pasteAdd').addEventListener('click',()=>{const nb=NB(),t=$('#pasteT').value.trim();if(!nb||!t){toast('Incolla prima del testo');return}const first=t.split('\n')[0].slice(0,40);nb.sources.push({kind:'text',text:t,name:'Testo: '+first,size:new Blob([t]).size});$('#pasteT').value='';save();rFonti();rTabs()});
+$('#srcs').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const nb=NB();nb.sources.splice(+b.dataset.rm,1);save();rFonti();rTabs()});
+
+const SCHEMA={type:'OBJECT',properties:{title:{type:'STRING'},steps:{type:'ARRAY',items:{type:'OBJECT',properties:{title:{type:'STRING'},text:{type:'ARRAY',items:{type:'STRING'}},concepts:{type:'ARRAY',items:{type:'OBJECT',properties:{n:{type:'STRING'},d:{type:'STRING'}},required:['n','d']}},qs:{type:'ARRAY',items:{type:'OBJECT',properties:{q:{type:'STRING'},a:{type:'STRING'}},required:['q','a']}}},required:['title','text','concepts','qs']}}},required:['title','steps']};
+const GEN_PROMPT=`Sei un tutor esperto. Usando SOLO le informazioni contenute nelle fonti qui sopra, crea in italiano un percorso di studio:
+- "title": titolo breve dell'argomento (massimo 6 parole);
+- "steps": da 4 a 10 tappe, nell'ordine migliore per studiare, dalla base ai dettagli;
+- per ogni tappa: "title" breve; "text" con 2-5 paragrafi chiari e completi che spiegano la tappa come a uno studente; "concepts" con 3-6 concetti chiave ("n" = nome breve, "d" = spiegazione in una frase); "qs" con 3-6 domande da interrogazione ("q") con risposta corretta e breve ("a").
+Non inventare nulla che non sia nelle fonti.`;
+let busy=false,genCtl=null;
+$('#genB').addEventListener('click',async()=>{
+  const nb=NB();if(!nb||!nb.sources.length||busy)return;
+  busy=true;rFonti();const t0=Date.now();
+  const tick=setInterval(()=>{$('#genMsg').textContent='Gemini sta leggendo le fonti e preparando il percorso… '+Math.round((Date.now()-t0)/1000)+' s'},500);
+  try{
+    const txt=await gem([{role:'user',parts:[...srcParts(nb),{text:GEN_PROMPT}]}],{schema:SCHEMA,temp:0.3});
+    let j;try{j=JSON.parse(txt)}catch(e){const m=txt.match(/\{[\s\S]*\}/);j=m?JSON.parse(m[0]):null}
+    const steps=(j&&Array.isArray(j.steps)?j.steps:[]).map(s=>({title:String(s.title||'Tappa'),text:(Array.isArray(s.text)?s.text:[s.text]).filter(Boolean).map(String),concepts:(s.concepts||[]).filter(k=>k&&k.n).map(k=>({n:String(k.n),d:String(k.d||'')})),qs:(s.qs||[]).filter(q=>q&&q.q&&q.a).map(q=>({q:String(q.q),a:String(q.a)}))})).filter(s=>s.title);
+    if(!steps.length)throw new ApiErr('Gemini non è riuscito a creare il percorso. Riprova.',0);
+    nb.study={title:String(j.title||nb.name),steps};nb.done=steps.map(()=>false);nb.stats={};
+    if(/^Quaderno \d+$/.test(nb.name))nb.name=nb.study.title;
+    open=null;Q=null;sel='r';left=rnd();save();
+    clearInterval(tick);busy=false;toast('Percorso pronto: '+steps.length+' tappe');go('roadmap');return;
+  }catch(e){$('#genMsg').textContent=e.message||'Qualcosa è andato storto, riprova.'}
+  clearInterval(tick);busy=false;const b=$('#genB');b.disabled=!nb.sources.length;
+});
+
+/* ---------- roadmap ---------- */
+const T=()=>{const nb=NB();return{title:nb.study.title,steps:nb.study.steps,done:nb.done,stats:nb.stats}};
+const cur=t=>{const i=t.done.findIndex(d=>!d);return i<0?t.steps.length:i};
+const allQ=t=>t.steps.flatMap((s,si)=>s.qs.map((q,qi)=>({q:q.q,a:q.a,si,k:si+'-'+qi})));
+const weak=(t,k)=>{const a=t.stats[k];return !!a&&a[1]>a[0]};
+function rec(k,ok){const t=T();const a=t.stats[k]||[0,0];a[ok?0:1]++;t.stats[k]=a;save();if(view==='roadmap')rSide()}
+let open=null;
+function rRoad(){
+  const t=T(),c=cur(t);
+  if(open===null)open=Math.min(c,t.steps.length-1);
+  $('#road').innerHTML=t.steps.map((s,i)=>{
+    const o=open===i,sub=i===c?'Stai studiando questa tappa':t.done[i]?'Completata':s.qs.length+(s.qs.length===1?' domanda':' domande');
+    const det=o?`<div class="det">${s.text.map(p=>`<p>${esc(p)}</p>`).join('')}${s.concepts.length?`<dl>${s.concepts.map(k=>`<div><dt>${esc(k.n)}</dt><dd>${esc(k.d)}</dd></div>`).join('')}</dl>`:''}<div class="row"><button class="btn p" data-fin="${i}">${t.done[i]?'Segna come da rifare':'Ho finito questa tappa'}</button>${s.qs.length?`<button class="btn" data-rip="${i}">Interrogami su questa tappa</button>`:''}<button class="btn" data-exp="${i}">Spiegamela meglio</button></div></div>`:'';
+    return `<li class="${t.done[i]?'ok':''}${i===c?' now':''}"><button class="dot" data-fin="${i}" aria-label="Tappa ${i+1}: segna come ${t.done[i]?'da rifare':'completata'}">${t.done[i]?'✓':i+1}</button><div><button class="st" data-open="${i}" aria-expanded="${o}">${esc(s.title)}<small>${sub}</small></button>${det}</div></li>`;
+  }).join('');
+  rSide();
+}
+function rSide(){
+  const t=T(),c=cur(t),qs=allQ(t);
+  const asked=qs.filter(q=>t.stats[q.k]).length,w=qs.filter(q=>weak(t,q.k)).length;
+  $('#side').innerHTML=`<h2>Adesso</h2><p class="now">${c<t.steps.length?esc(t.steps[c].title):'Hai completato tutte le tappe'}</p>
+  <div class="nums"><div><b>${qs.length}</b><span>domande</span></div><div><b>${asked}</b><span>già fatte</span></div><div><b>${w}</b><span>da ripassare</span></div></div>
+  <h3>Domande a sorpresa</h3><p>Mentre studi, ogni tanto compare una domanda sulle tappe già fatte o su quella in corso. Quelle che sbagli tornano più spesso.</p>
+  <button class="btn y" id="tryS">Fammi una domanda ora</button>`;
+}
+$('#road').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const t=T();
+  if(b.dataset.open!==undefined){const i=+b.dataset.open;open=open===i?-1:i;rRoad();return}
+  if(b.dataset.fin!==undefined){
+    const i=+b.dataset.fin;t.done[i]=!t.done[i];save();rHead();
+    if(t.done[i]){if(open===i)open=Math.min(cur(t),t.steps.length-1);toast(cur(t)>=t.steps.length?'Hai finito tutta la roadmap!':'Tappa completata. Le sorprese ora includono anche questa.')}
+    rRoad();return;
+  }
+  if(b.dataset.rip!==undefined){scope='s'+b.dataset.rip;Q=null;go('interroga');startQuiz();return}
+  if(b.dataset.exp!==undefined){const s=t.steps[+b.dataset.exp];go('chiedi');ask('Spiegami meglio, con parole semplici e un esempio, la parte «'+s.title+'».')}
+});
+$('#side').addEventListener('click',e=>{if(e.target.closest('#tryS')&&!fire())toast('Nessuna domanda disponibile per ora.')});
+
+/* ---------- mappa ---------- */
+let sel='r';
+function rMap(){
+  const t=T();
+  $('#mapw').innerHTML=`<svg id="lines" aria-hidden="true"></svg><button class="mroot" data-m="r">${esc(t.title)}</button><div class="mcol">${t.steps.map((s,i)=>`<div class="mrow"><button class="mstep${t.done[i]?' ok':''}" data-m="s${i}">${esc(s.title)}</button><div class="mcons">${s.concepts.map((k,j)=>`<button class="mcon" data-m="c${i}-${j}">${esc(k.n)}</button>`).join('')}</div></div>`).join('')}</div>`;
+  draw();mInfo();
+}
+function draw(){
+  const w=$('#mapw'),svg=$('#lines');if(!svg||$('#v-mappa').hidden)return;
+  const R=w.getBoundingClientRect();
+  svg.setAttribute('width',R.width);svg.setAttribute('height',R.height);svg.setAttribute('viewBox','0 0 '+R.width+' '+R.height);
+  const pt=(el,right)=>{const r=el.getBoundingClientRect();return[(right?r.right:r.left)-R.left,r.top-R.top+r.height/2]};
+  const cv=(a,b)=>{const m=(a[0]+b[0])/2;return `<path d="M${a[0]},${a[1]} C${m},${a[1]} ${m},${b[1]} ${b[0]},${b[1]}"/>`};
+  let p='';const a=pt(w.querySelector('.mroot'),1);
+  w.querySelectorAll('.mrow').forEach(row=>{const s=row.querySelector('.mstep');p+=cv(a,pt(s,0));const b=pt(s,1);row.querySelectorAll('.mcon').forEach(c=>{p+=cv(b,pt(c,0))})});
+  svg.innerHTML=p;
+}
+const mapRo=new ResizeObserver(()=>draw());mapRo.observe($('#mapw'));
+function mInfo(){
+  const t=T();let h='';
+  document.querySelectorAll('#mapw button').forEach(b=>b.classList.toggle('on',b.dataset.m===sel));
+  if(sel==='r')h=`<h3>${esc(t.title)}</h3><p>${t.steps.length} tappe, ${allQ(t).length} domande. Tocca una tappa o un concetto per vedere la spiegazione.</p>`;
+  else if(sel[0]==='s'){const i=+sel.slice(1),s=t.steps[i];if(s)h=`<h3>${esc(s.title)}</h3>${s.text.slice(0,2).map(p=>`<p>${esc(p)}</p>`).join('')}<div class="row"><button class="btn p" data-go="${i}">Vai alla tappa</button></div>`}
+  else{const [i,j]=sel.slice(1).split('-').map(Number),s=t.steps[i],k=s&&s.concepts[j];if(k)h=`<h3>${esc(k.n)}</h3><p>${esc(k.d||'')}</p><p class="mut">Tappa ${i+1}: ${esc(s.title)}</p>`}
+  $('#minfo').innerHTML=h;
+}
+$('#mapw').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;sel=b.dataset.m;mInfo()});
+$('#minfo').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;open=+b.dataset.go;go('roadmap')});
+
+/* ---------- interroga ---------- */
+let Q=null,scope='all';
+function pool(t,sc){const qs=allQ(t);if(sc==='fatte')return qs.filter(q=>t.done[q.si]);if(sc==='weak')return qs.filter(q=>weak(t,q.k));if(sc[0]==='s'){const i=+sc.slice(1);return qs.filter(q=>q.si===i)}return qs}
+function startQuiz(list){
+  const l=list||shuffle(pool(T(),scope));
+  if(!l.length){Q=null;rQuiz();toast(scope==='weak'?'Nessuna domanda sbagliata da ripassare.':scope==='fatte'?'Completa prima almeno una tappa.':'Nessuna domanda qui.');return}
+  Q={list:l,i:0,show:false,ok:0,miss:[]};rQuiz();
+}
+function rQuiz(){
+  const t=T(),el=$('#quiz');
+  if(!Q){
+    const opts=[['all','Tutte le domande'],['fatte','Solo le tappe completate'],['weak','Solo quelle che ho sbagliato'],...t.steps.map((s,i)=>['s'+i,'Tappa '+(i+1)+': '+s.title])];
+    el.innerHTML=`<div class="qstart"><h2 class="big">Interrogami</h2><p class="mut">Ti faccio le domande una alla volta: pensa alla risposta, poi scoprila e dimmi se la sapevi.</p>
+    <label for="qscope">Su cosa vuoi essere interrogato?</label><select id="qscope">${opts.map(o=>`<option value="${o[0]}"${o[0]===scope?' selected':''}>${esc(o[1])}</option>`).join('')}</select>
+    <div class="row"><button class="btn p" id="qgo">Inizia</button></div></div>`;return;
+  }
+  const n=Q.list.length;
+  if(Q.i>=n){
+    el.innerHTML=`<h2 class="big">Interrogazione finita</h2><div class="qcard"><p class="score">${Q.ok}/${n}</p><p>${Q.ok===n?'Tutte giuste, ottimo lavoro.':Q.ok>=n*0.7?'Buon risultato: ripassa quelle che hai sbagliato.':'Ripassa le tappe e riprova: le domande sbagliate te le richiederò più spesso.'}</p>
+    ${Q.miss.length?`<ul class="miss">${Q.miss.map(q=>`<li><b>${esc(q.q)}</b>${esc(q.a)}</li>`).join('')}</ul>`:''}
+    <div class="row">${Q.miss.length?`<button class="btn p" id="qmiss">Ripeti le ${Q.miss.length} sbagliate</button>`:''}<button class="btn" id="qnew">Nuova interrogazione</button></div></div>`;return;
+  }
+  const q=Q.list[Q.i],s=t.steps[q.si];
+  el.innerHTML=`<h2 class="big">Interrogami</h2><div class="qcard"><div class="qmeta"><span>Domanda ${Q.i+1} di ${n}</span><span>Tappa ${q.si+1}: ${esc(s?s.title:'')}</span></div>
+  <div class="qbar"><i style="width:${Q.i/n*100}%"></i></div><p class="q">${esc(q.q)}</p>
+  ${Q.show?`<div class="ans">${esc(q.a)}</div><div class="row"><button class="btn ok" id="qok">La sapevo</button><button class="btn ko" id="qko">Non la sapevo</button></div>`:`<div class="row"><button class="btn p" id="qshow">Mostra risposta</button><button class="btn" id="qstop">Interrompi</button></div>`}</div>`;
+}
+$('#quiz').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='qgo'){scope=$('#qscope').value;startQuiz()}
+  else if(b.id==='qshow'){Q.show=true;rQuiz()}
+  else if(b.id==='qok'||b.id==='qko'){const q=Q.list[Q.i],ok=b.id==='qok';rec(q.k,ok);if(ok)Q.ok++;else Q.miss.push(q);Q.i++;Q.show=false;rQuiz()}
+  else if(b.id==='qstop'||b.id==='qnew'){Q=null;rQuiz()}
+  else if(b.id==='qmiss')startQuiz(shuffle(Q.miss));
+});
+
+/* ---------- chiedi ---------- */
+let asking=false;
+const CHAT_SYS='Sei un tutor paziente. Rispondi in italiano, in modo chiaro e conciso, usando solo le informazioni delle fonti fornite. Se la risposta non è nelle fonti, dillo con sincerità. Quando utile, indica tra parentesi quadre il nome della fonte usata. Non usare tabelle.';
+function rChat(){
+  const nb=NB();
+  $('#chat').innerHTML=nb.chat.length?nb.chat.map(m=>`<div class="bub ${m.role==='user'?'u':'m'}">${md(m.text)}</div>`).join('')+(asking?'<div class="bub m w">Sto cercando nelle fonti…</div>':''):'<div class="bub m w">Fai una domanda sui tuoi file, oppure tocca uno dei suggerimenti qui sotto.</div>';
+  $('#askB').disabled=asking;$('#chatClr').hidden=!nb.chat.length;
+}
+async function ask(q){
+  const nb=NB();q=String(q||'').trim();if(!q||asking||!nb)return;
+  nb.chat.push({role:'user',text:q});asking=true;rChat();$('#askT').value='';
+  const hist=nb.chat.slice(-12).map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.text}]}));
+  try{
+    const a=await gem([{role:'user',parts:[...srcParts(nb),{text:'Queste sono le mie fonti di studio.'}]},{role:'model',parts:[{text:'Ho letto le fonti. Chiedimi pure.'}]},...hist],{system:CHAT_SYS,temp:0.5});
+    nb.chat.push({role:'model',text:a.trim()});
+  }catch(e){nb.chat.pop();toast(e.message||'Errore, riprova');$('#askT').value=q}
+  asking=false;save();if(view==='chiedi'){rChat();const l=$('#chat').lastElementChild;if(l)l.scrollIntoView({block:'nearest'})}
+}
+$('#askF').addEventListener('submit',e=>{e.preventDefault();ask($('#askT').value)});
+$('#askT').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask($('#askT').value)}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+$('#chatClr').addEventListener('click',()=>{const nb=NB();nb.chat=[];save();rChat()});
+
+/* ---------- quaderni ---------- */
+let delArm=null;
+function rNbs(){
+  $('#nbl').innerHTML=NBS.length?NBS.map(n=>`<div class="tc${n.id===S.cur?' cur':''}"><h3>${esc(n.name)}</h3><p>${n.sources.length} fonti · ${n.study?n.study.steps.length+' tappe, '+n.done.filter(Boolean).length+' completate':'percorso da creare'}${n.id===S.cur?' · aperto':''}</p>
+  <div class="row">${n.id===S.cur?'':`<button class="btn p" data-o="${n.id}">Apri</button>`}<button class="btn${delArm===n.id?' ko':''}" data-d="${n.id}">${delArm===n.id?'Conferma elimina':'Elimina'}</button></div></div>`).join(''):'<p class="mut">Nessun quaderno: creane uno e carica i tuoi file.</p>';
+}
+$('#nbl').addEventListener('click',e=>{
+  const o=e.target.closest('[data-o]'),d=e.target.closest('[data-d]');
+  if(o){delArm=null;S.cur=o.dataset.o;open=null;Q=null;sel='r';saveSet();const nb=NB();go(nb.study?'roadmap':'fonti');return}
+  if(d){const id=d.dataset.d;if(delArm!==id){delArm=id;rNbs();return}
+    delArm=null;NBS=NBS.filter(n=>n.id!==id);dbDel(id).catch(()=>{});
+    if(S.cur===id){S.cur=NBS[0]?NBS[0].id:null;open=null;Q=null}
+    saveSet();rHead();rNbs();toast('Quaderno eliminato');}
+});
+$('#nbNew').addEventListener('click',()=>{newNb();open=null;Q=null;go('fonti')});
+
+/* ---------- sorpresa ---------- */
+let left=0,mOpen=false,curQ=null;
+const rnd=()=>{const r=FREQ[S.sur.freq]||FREQ.normale;return r[0]+Math.floor(Math.random()*(r[1]-r[0]))};
+left=rnd();
+setInterval(()=>{const nb=NB();if(!S.sur.on||mOpen||!nb||!nb.study||document.visibilityState!=='visible')return;if(--left<=0)fire()},1000);
+function fire(){
+  left=rnd();const nb=NB();if(!nb||!nb.study)return false;const t=T();if(!t.steps.length)return false;
+  const c=Math.min(cur(t),t.steps.length-1);
+  const p=allQ(t).filter(q=>q.si<=c);if(!p.length)return false;
+  let tot=0;const w=p.map(q=>{const a=t.stats[q.k]||[0,0];const x=Math.max(1,1+a[1]*2-a[0]);tot+=x;return x});
+  let r=Math.random()*tot,i=0;while(i<p.length-1&&(r-=w[i])>0)i++;
+  curQ=p[i];mOpen=true;rModal(false);$('#modal').hidden=false;$('#mshow').focus();return true;
+}
+function rModal(sh){
+  const s=T().steps[curQ.si];
+  $('#mstep').textContent='Tappa '+(curQ.si+1)+': '+(s?s.title:'');
+  $('#mq').textContent=curQ.q;$('#ma').textContent=curQ.a;
+  $('#ma').hidden=!sh;$('#mshow').hidden=sh;$('#mok').hidden=!sh;$('#mko').hidden=!sh;
+  if(sh)$('#mok').focus();
+}
+function closeM(){mOpen=false;$('#modal').hidden=true}
+$('#mshow').addEventListener('click',()=>rModal(true));
+$('#mok').addEventListener('click',()=>{rec(curQ.k,1);closeM();toast('Giusto! Continua a studiare.')});
+$('#mko').addEventListener('click',()=>{rec(curQ.k,0);closeM();toast('Te la richiederò più avanti.')});
+$('#mlater').addEventListener('click',()=>{left=60;closeM();toast('Ok, te la rifaccio tra un minuto.')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mOpen){left=60;closeM()}});
+$('#surOn').addEventListener('click',()=>{S.sur.on=!S.sur.on;left=rnd();saveSet();rHead();toast(S.sur.on?'Domande a sorpresa attive':'Domande a sorpresa spente')});
+$('#freq').addEventListener('change',e=>{S.sur.freq=e.target.value;left=rnd();saveSet()});
+
+/* ---------- avvio ---------- */
+(async()=>{
+  try{NBS=await dbAll()||[]}catch(e){NBS=[];toast('Questo browser non permette di salvare i quaderni: resteranno solo finché la pagina è aperta')}
+  NBS.sort((a,b)=>a.created-b.created);
+  if(S.key&&!NBS.length)newNb();
+  if(!NB()&&NBS.length)S.cur=NBS[0].id;
+  const h=location.hash.slice(1);
+  view=VIEWS.includes(h)?h:(!S.key?'setup':NB()&&NB().study?'roadmap':'fonti');
+  render();
+})();
+}
+</script>
+</body>
+</html>
