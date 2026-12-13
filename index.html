@@ -141,6 +141,7 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
       <ul class="notes">
         <li>È gratis nei limiti del piano gratuito di Google: non serve la carta di credito.</li>
         <li>La chiave resta salvata solo su questo dispositivo e viene inviata solo a Google. Non darla a nessuno.</li>
+        <li>L'app conta in forma anonima solo quante volte viene aperta, per sapere quante persone la usano. Nessun dato personale, file o chiave.</li>
         <li>Con il piano gratuito Google può usare ciò che invii per migliorare i suoi prodotti: evita documenti personali o riservati.</li>
         <li>Se studi su iPad e PC, incolla la stessa chiave su tutti e due.</li>
       </ul>
@@ -330,6 +331,25 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
 .tc .row{margin-top:12px;gap:8px}
 .tc .btn{min-height:40px;padding:0 12px;font-size:14px}
 </style>
+<style>
+.snum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 28px}
+.snum div{background:var(--card);border-radius:16px;padding:18px}
+.snum b{display:block;font:600 clamp(40px,6vw,60px)/1 Lexend,Inter,sans-serif;color:var(--blue)}
+.snum span{color:var(--mut)}
+.sbars{display:grid;gap:8px;max-width:760px;margin-top:10px}
+.sb{display:grid;grid-template-columns:90px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.sb span{font-size:14px;color:var(--mut)}
+.sb i{display:block;height:22px;border-radius:6px;background:var(--hl);min-width:3px}
+.sb b{font-family:Lexend,Inter,sans-serif;text-align:right}
+#v-statistiche h3{font-size:20px;margin:0}
+</style>
+<section id="v-statistiche" hidden>
+  <h2 class="big">Statistiche di utilizzo</h2>
+  <p class="mut">Pagina per chi gestisce l'app. Numeri anonimi: nessun nome, file o chiave.</p>
+  <div id="stats"></div>
+  <div class="row"><button class="btn p" id="stRef">Aggiorna</button><button class="btn" id="stBack">Torna all'app</button></div>
+</section>
+
 <section id="v-quaderni" hidden>
   <h2 class="big">I tuoi quaderni</h2>
   <p class="mut">Ogni quaderno ha le sue fonti, il suo percorso e i suoi progressi, salvati su questo dispositivo.</p>
@@ -413,7 +433,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const API='https://generativelanguage.googleapis.com/v1beta/';
 const MAMMOTH='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
 const FREQ={spesso:[60,180],normale:[180,420],raro:[480,900]};
-const VIEWS=['setup','fonti','roadmap','mappa','interroga','chiedi','quaderni'];
+const VIEWS=['setup','fonti','roadmap','mappa','interroga','chiedi','quaderni','statistiche'];
 const MAXINLINE=18*1024*1024;
 
 /* ---------- impostazioni (localStorage) ---------- */
@@ -528,14 +548,15 @@ function rHead(){
 }
 function render(){
   const nb=NB();
+  if(view!=='statistiche'){
   if(!S.key&&view!=='setup')view='setup';
-  if(S.key&&!nb&&view!=='setup'&&view!=='quaderni')view='quaderni';
+  if(S.key&&!nb&&view!=='setup'&&view!=='quaderni')view='quaderni';}
   if(nb&&['roadmap','mappa','interroga'].includes(view)&&!nb.study)view='fonti';
   if(nb&&view==='chiedi'&&!nb.sources.length)view='fonti';
   VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==view});
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
   rHead();
-  ({setup:rSetup,fonti:rFonti,roadmap:rRoad,mappa:rMap,interroga:rQuiz,chiedi:rChat,quaderni:rNbs})[view]();
+  ({setup:rSetup,fonti:rFonti,roadmap:rRoad,mappa:rMap,interroga:rQuiz,chiedi:rChat,quaderni:rNbs,statistiche:rStats})[view]();
 }
 function go(v){view=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();scrollTo({top:0})}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
@@ -788,7 +809,7 @@ $('#genB').addEventListener('click',async()=>{
     nb.study={title:String(j.title||nb.name),steps};nb.done=steps.map(()=>false);nb.stats={};
     if(/^Quaderno \d+$/.test(nb.name))nb.name=nb.study.title;
     open=null;Q=null;sel='r';left=rnd();save();
-    clearInterval(tick);busy=false;toast('Percorso pronto: '+steps.length+(steps.length===1?' tappa':' tappe'));go('roadmap');if(!S.seenGuide)setTimeout(openGuide,700);return;
+    clearInterval(tick);busy=false;toast('Percorso pronto: '+steps.length+(steps.length===1?' tappa':' tappe'));go('roadmap');hit('percorsi');if(!S.seenGuide)setTimeout(openGuide,700);return;
   }catch(e){$('#genMsg').textContent=e.message||'Qualcosa è andato storto, riprova.'}
   clearInterval(tick);busy=false;const b=$('#genB');b.disabled=!nb.sources.length;
 });
@@ -984,6 +1005,30 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&mOpen){left=60;closeM()}});
 $('#surOn').addEventListener('click',()=>{S.sur.on=!S.sur.on;left=rnd();saveSet();rHead();toast(S.sur.on?'Domande a sorpresa attive':'Domande a sorpresa spente')});
 $('#freq').addEventListener('change',e=>{S.sur.freq=e.target.value;left=rnd();saveSet()});
 
+/* ---------- statistiche anonime ---------- */
+const AB='https://abacus.jasoncameron.dev/',NS='studio-a-tappe-gaddeam004';
+const dayKey=(d=new Date())=>'g-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function hit(k){try{fetch(AB+'hit/'+NS+'/'+k).catch(()=>{})}catch(e){}}
+async function getC(k){try{const r=await fetch(AB+'get/'+NS+'/'+k);if(r.status===404)return 0;if(!r.ok)return null;const j=await r.json();return +j.value||0}catch(e){return null}}
+function track(){
+  if(location.hash==='#statistiche')return;
+  try{if(sessionStorage.getItem('st-open'))return;sessionStorage.setItem('st-open','1')}catch(e){}
+  hit('aperture');hit(dayKey());
+  try{if(!localStorage.getItem('st-dev')){localStorage.setItem('st-dev','1');hit('dispositivi')}}catch(e){}
+}
+async function rStats(){
+  const el=$('#stats');el.innerHTML='<p class="mut">Carico i numeri…</p>';
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d});
+  const v=await Promise.all([getC('dispositivi'),getC('aperture'),getC('percorsi'),...days.map(d=>getC(dayKey(d)))]);
+  if(v.slice(0,3).some(x=>x===null)){el.innerHTML='<p>Non riesco a leggere le statistiche in questo momento. Controlla la connessione e premi Aggiorna.</p>';return}
+  const g=v.slice(3).map(x=>x||0),mx=Math.max(1,...g);
+  el.innerHTML=`<div class="snum"><div><b>${v[0]}</b><span>dispositivi che l'hanno aperta</span></div><div><b>${v[1]}</b><span>aperture totali</span></div><div><b>${v[2]}</b><span>percorsi di studio creati</span></div></div>
+  <h3>Aperture negli ultimi 7 giorni</h3><div class="sbars">${days.map((d,i)=>`<div class="sb"><span>${d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'})}</span><i style="width:${g[i]/mx*100}%"></i><b>${g[i]}</b></div>`).join('')}</div>
+  <p class="mut" style="font-size:14px;margin-top:18px">Il conteggio parte dal 13 dicembre 2026. Un dispositivo è un browser: chi la usa su iPad e PC conta 2. Più aperture nella stessa sessione contano una volta sola. Questa pagina non viene contata.</p>`;
+}
+$('#stRef').addEventListener('click',rStats);
+$('#stBack').addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}go(!S.key?'setup':NB()&&NB().study?'roadmap':'fonti')});
+
 /* ---------- avvio ---------- */
 (async()=>{
   try{NBS=await dbAll()||[]}catch(e){NBS=[];toast('Questo browser non permette di salvare i quaderni: resteranno solo finché la pagina è aperta')}
@@ -992,7 +1037,7 @@ $('#freq').addEventListener('change',e=>{S.sur.freq=e.target.value;left=rnd();sa
   if(!NB()&&NBS.length)S.cur=NBS[0].id;
   const h=location.hash.slice(1);
   view=VIEWS.includes(h)?h:(!S.key?'setup':NB()&&NB().study?'roadmap':'fonti');
-  render();
+  render();track();
 })();
 }
 </script>
