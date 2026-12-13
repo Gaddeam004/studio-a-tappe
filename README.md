@@ -6,7 +6,8 @@ Un'app per studiare che funziona come NotebookLM: carichi i tuoi file (PDF, Word
 - una **mappa** dei concetti;
 - un'**interrogazione** a domande e risposte;
 - **domande a sorpresa** che compaiono mentre studi;
-- una chat **Chiedi** che risponde usando solo i tuoi file.
+- una chat **Chiedi** che risponde usando solo i tuoi file;
+- uno strumento **Dividi in capitoli** che spezzetta PDF pesanti e gruppi di foto e li alleggerisce, senza usare Gemini.
 
 Ognuno usa la **propria chiave API di Google**, quindi i consumi sono suoi. Nel repository non c'è nessuna chiave.
 

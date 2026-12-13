@@ -36,7 +36,7 @@ a{color:var(--blue)}
 .btn:disabled{opacity:.5;cursor:default}
 button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outline:3px solid var(--hl);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-select,textarea,input[type=text],input[type=password]{font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+select,textarea,input[type=text],input[type=password],input[type=number]{font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 select{min-height:44px}
 .mut{color:var(--mut)}
 .card{background:var(--card);border-radius:16px;padding:clamp(18px,3vw,28px)}
@@ -176,6 +176,28 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
 .paste{margin-top:18px}
 .paste summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .paste textarea{min-height:140px;margin-top:8px}
+.splitb{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.splitb .mut{font-size:14px;flex:1 1 240px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.prep{margin-top:18px;background:var(--card);border-radius:16px;padding:clamp(16px,3vw,26px);border:2px solid var(--blue)}
+.prep h3{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+.prep>p{margin:0 0 12px}
+.chl{display:grid;gap:8px}
+.chr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg);border-radius:12px;padding:10px}
+.chr input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--blue)}
+.chr .ti{flex:1 1 220px}
+.chr label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.chr input[type=number]{width:84px;padding:8px}
+.chr select{width:auto;flex:0 1 190px}
+.chr .x{flex:none;width:44px;padding:0}
+.chr.off{opacity:.55}
+.modes{margin-top:12px;font-size:14px}
+.modes summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.modes ul{margin:0 0 8px;padding-left:18px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.thumbs figure{margin:0;background:var(--bg);border-radius:12px;padding:8px;display:grid;gap:6px}
+.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--line)}
+.thumbs select{font-size:14px;padding:6px}
 .ntitle{display:flex;gap:10px;align-items:end;margin-bottom:18px;flex-wrap:wrap}
 .ntitle div{flex:1 1 260px}
 .ntitle label{display:block;font-weight:600;margin-bottom:6px}
@@ -187,6 +209,8 @@ h2.big{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:0 0 8px}
     <b>Carica uno o più file</b>
     <span class="mut">PDF, Word, testo o foto delle pagine. Puoi trascinarli qui.</span>
   </label>
+  <div class="splitb"><label class="btn y file" for="splitIn"><input type="file" id="splitIn" multiple accept=".pdf,application/pdf,image/*"><span>Dividi un PDF o delle foto in capitoli</span></label><span class="mut">Per libri e dispense pesanti: l'app li spezzetta e li alleggerisce, senza usare Gemini.</span></div>
+  <section id="prep" class="prep" hidden aria-labelledby="prepH"></section>
   <details class="paste"><summary>Oppure incolla del testo</summary>
     <label for="pasteT" class="sr">Testo da aggiungere come fonte</label>
     <textarea id="pasteT" placeholder="Incolla appunti, un articolo, un capitolo…"></textarea>
@@ -461,7 +485,9 @@ function fillModels(ms){
   if(!list.some(m=>m.id===S.model))list.unshift({id:S.model,label:S.model});
   sel.innerHTML=list.map(m=>`<option value="${esc(m.id)}"${m.id===S.model?' selected':''}>${esc(m.label)}${m.label!==m.id?' ('+esc(m.id)+')':''}</option>`).join('');
 }
-const srcParts=nb=>nb.sources.flatMap((s,i)=>[{text:'--- FONTE '+(i+1)+': '+s.name+' ---'},s.kind==='inline'?{inlineData:{mimeType:s.mime,data:s.data}}:{text:s.text}]);
+const srcParts=nb=>nb.sources.flatMap((s,i)=>[{text:'--- FONTE '+(i+1)+': '+s.name+' ---'},...(s.parts?s.parts.map(p=>({inlineData:{mimeType:p.mimeType,data:p.data}})):[s.kind==='inline'?{inlineData:{mimeType:s.mime,data:s.data}}:{text:s.text}])]);
+const inLen=s=>s.parts?s.parts.reduce((n,p)=>n+p.data.length,0):(s.kind==='inline'?s.data.length:0);
+const nbInline=nb=>nb.sources.reduce((n,s)=>n+inLen(s),0);
 
 /* ---------- impostazioni / chiave ---------- */
 function keyMsg(m,cls){const e=$('#keyMsg');e.textContent=m;e.className='msg '+(cls||'')}
@@ -526,7 +552,7 @@ function rSetup(){
 function rFonti(){
   const nb=NB();if(!nb)return;
   $('#nbName').value=nb.name;
-  const kind=s=>s.mime==='application/pdf'?'PDF':s.kind==='inline'?'FOTO':s.name.toLowerCase().endsWith('.docx')?'WORD':'TESTO';
+  const kind=s=>s.parts?(s.photos?'FOTO':'PAGINE'):s.mime==='application/pdf'?'PDF':s.kind==='inline'?'FOTO':s.name.toLowerCase().endsWith('.docx')?'WORD':'TESTO';
   $('#srcs').innerHTML=nb.sources.map((s,i)=>`<li><span class="ic">${kind(s)}</span><span class="nm">${esc(s.name)}<small>${kb(s.size)}</small></span><button class="btn" data-rm="${i}" aria-label="Rimuovi ${esc(s.name)}">Rimuovi</button></li>`).join('');
   const b=$('#genB');b.disabled=!nb.sources.length||busy;
   b.textContent=nb.study?'Rigenera il percorso con queste fonti':'Crea il percorso di studio';
@@ -535,13 +561,18 @@ function rFonti(){
 $('#nbName').addEventListener('change',e=>{const nb=NB();if(!nb)return;nb.name=e.target.value.trim()||nb.name;save();rHead()});
 async function addFiles(list){
   const nb=NB();if(!nb)return;
-  let total=nb.sources.filter(s=>s.kind==='inline').reduce((n,s)=>n+s.data.length,0);
+  let total=nbInline(nb),bigPdf=null;
   for(const f of list){
     const n=f.name.toLowerCase();
     try{
       let s;
-      if(n.endsWith('.pdf')||f.type==='application/pdf')s={kind:'inline',mime:'application/pdf',data:await b64(f)};
-      else if(f.type.startsWith('image/'))s={kind:'inline',mime:/^image\/(png|jpeg|webp|heic|heif)$/.test(f.type)?f.type:'image/jpeg',data:await b64(f)};
+      if(n.endsWith('.pdf')||f.type==='application/pdf'){
+        if(f.size>4*1048576){if(!bigPdf)bigPdf=f;continue}
+        s={kind:'inline',mime:'application/pdf',data:await b64(f)};
+      }
+      else if(f.type.startsWith('image/')||/\.(heic|heif|jpe?g|png|webp)$/.test(n)){$('#genMsg').textContent='Alleggerisco '+f.name+'…';const c=await compressImg(f);s={kind:'inline',mime:c.mime,data:c.data};s.name=f.name;s.size=c.size;
+        if(total+s.data.length>MAXINLINE){toast(f.name+' non entra: il totale di PDF e foto deve restare sotto circa 13 MB');continue}
+        total+=s.data.length;nb.sources.push(s);continue}
       else if(n.endsWith('.docx')){$('#genMsg').textContent='Leggo '+f.name+'…';await loadJs(MAMMOTH);const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});s={kind:'text',text:r.value}}
       else if(n.endsWith('.doc')){toast(f.name+': i vecchi file .doc non sono supportati, salvalo come .docx o PDF');continue}
       else s={kind:'text',text:await f.text()};
@@ -551,7 +582,185 @@ async function addFiles(list){
     }catch(e){toast('Non riesco a leggere '+f.name)}
   }
   save();rFonti();rTabs();
+  if(bigPdf){toast(bigPdf.name+' è pesante: dividilo in capitoli qui sotto');openPdfTool(bigPdf)}
 }
+
+/* ---------- strumento capitoli ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJSW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',PDFLIB='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+const MB=1048576;
+function u8b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+const toJpeg=(c,q)=>new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q));
+async function compressImg(f,max=1600,q=0.75){
+  const url=URL.createObjectURL(f);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b=await toJpeg(c,q);
+    if(!b||(b.size>=f.size&&/jpe?g/.test(f.type)))throw 0;
+    return{mime:'image/jpeg',data:await b64(b),size:b.size};
+  }catch(e){return{mime:/^image\/(png|jpeg|webp|heic|heif)$/.test(f.type)?f.type:'image/jpeg',data:await b64(f),size:f.size}}
+  finally{URL.revokeObjectURL(url)}
+}
+const nice=t=>t===t.toUpperCase()&&/[A-ZÀ-Ý]/.test(t)?t.charAt(0)+t.slice(1).toLowerCase():t;
+let P=null;
+const pst=m=>{const e=$('#prepMsg');if(e)e.textContent=m};
+async function detect(pdf){
+  const n=pdf.numPages,lines=[],cnt={};
+  for(let i=1;i<=n;i++){
+    if(i%5===1)pst('Cerco i capitoli… pagina '+i+' di '+n);
+    const p=await pdf.getPage(i);const tc=await p.getTextContent();const row={};
+    for(const it of tc.items){
+      if(!it.str||!it.transform)continue;
+      const s=Math.round(Math.hypot(it.transform[2],it.transform[3])*2)/2;if(!s)continue;
+      const k=Math.round(it.transform[5])+'|'+s;(row[k]=row[k]||{s,y:it.transform[5],t:''}).t+=it.str;
+      cnt[s]=(cnt[s]||0)+it.str.length;
+    }
+    Object.values(row).sort((a,b)=>b.y-a.y).forEach(r=>{const t=r.t.replace(/\s+/g,' ').trim();if(t.length>=4&&t.length<=90&&/[A-Za-zÀ-ú]{3}/.test(t))lines.push({p:i,s:r.s,t})});
+    p.cleanup();
+  }
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];const body=top?+top[0]:10;
+  const by={};lines.forEach(l=>{if(l.s>=body*1.18)(by[l.s]=by[l.s]||new Set()).add(l.p)});
+  let best=0,bc=0;for(const [s,set] of Object.entries(by)){const c=set.size;if(c>=2&&c<=Math.max(3,n/2)&&c>bc){best=+s;bc=c}}
+  let st=[];
+  if(best){const seen=new Set();lines.forEach(l=>{if(l.s===best&&!seen.has(l.p)){seen.add(l.p);st.push({p:l.p,t:l.t})}})}
+  if(!st.length||st.length>40){st=[];for(let p=1;p<=n;p+=15)st.push({p,t:'Parte '+(st.length+1)})}
+  if(st[0].p>1){if(st[0].p<=3)st[0].p=1;else st.unshift({p:1,t:'Pagine iniziali'})}
+  return st.map((s,i)=>({title:nice(s.t),from:s.p,to:i+1<st.length?st[i+1].p-1:n,on:true,mode:'auto'}));
+}
+async function openPdfTool(f){
+  closePrep();
+  P={type:'pdf',file:f,name:f.name.replace(/\.pdf$/i,''),ch:[],busy:true};rPrep();
+  $('#prep').scrollIntoView({block:'start',behavior:'smooth'});
+  try{
+    pst('Preparo il lettore PDF…');
+    await loadJs(PDFJS);await loadJs(PDFJSW);
+    const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=PDFJSW;
+    P.pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    P.pages=P.pdf.numPages;
+    P.ch=await detect(P.pdf);
+    P.busy=false;rPrep();pst(P.ch.length>1?'Ho trovato '+P.ch.length+' capitoli. Controllali e correggili se serve.':'Non ho trovato capitoli: imposta tu le pagine.');
+  }catch(e){P.busy=false;P.err=true;rPrep();pst('Non riesco ad aprire questo PDF. Se è protetto da password, toglila e riprova. Su iPad, con file molto grandi, prova dal PC.')}
+}
+function openImgTool(files){
+  closePrep();
+  P={type:'img',name:files.length+' foto',ch:[{title:'Capitolo 1',on:true}],imgs:files.map(f=>({f,url:URL.createObjectURL(f),c:0}))};rPrep();
+  $('#prep').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function closePrep(){if(P&&P.imgs)P.imgs.forEach(i=>URL.revokeObjectURL(i.url));if(P&&P.pdf)try{P.pdf.destroy()}catch(e){}P=null;const e=$('#prep');e.hidden=true;e.innerHTML=''}
+function rPrep(){
+  const el=$('#prep');if(!P){el.hidden=true;return}el.hidden=false;
+  const acts=P.busy||P.err?'':`<div class="row"><button class="btn p" id="prepNb">Un quaderno per ogni capitolo</button><button class="btn" id="prepAdd">Aggiungi a questo quaderno</button><button class="btn" id="prepX">Annulla</button></div>`;
+  if(P.type==='pdf'){
+    const rows=P.ch.map((c,i)=>`<div class="chr${c.on?'':' off'}"><input type="checkbox" data-i="${i}" data-f="on"${c.on?' checked':''} aria-label="Includi il capitolo ${i+1}"><input type="text" class="ti" data-i="${i}" data-f="title" value="${esc(c.title)}" aria-label="Titolo del capitolo ${i+1}"><label>da<input type="number" min="1" max="${P.pages}" data-i="${i}" data-f="from" value="${c.from}"></label><label>a<input type="number" min="1" max="${P.pages}" data-i="${i}" data-f="to" value="${c.to}"></label><select data-i="${i}" data-f="mode" aria-label="Formato del capitolo ${i+1}"><option value="auto"${c.mode==='auto'?' selected':''}>Automatico</option><option value="pdf"${c.mode==='pdf'?' selected':''}>PDF originale</option><option value="pages"${c.mode==='pages'?' selected':''}>Pagine compresse</option><option value="text"${c.mode==='text'?' selected':''}>Solo testo</option></select><button class="btn x" data-rmch="${i}" aria-label="Togli il capitolo ${i+1}">×</button></div>`).join('');
+    el.innerHTML=`<h3 id="prepH">Dividi «${esc(P.name)}» in capitoli</h3><p class="mut">${P.pages?P.pages+' pagine · ':''}${kb(P.file.size)}. Controlla i capitoli: puoi cambiare titoli e pagine, togliere la spunta a quelli che non ti servono o aggiungerne altri.</p>
+    <div class="chl">${rows}</div>${P.busy||P.err?'':'<div class="row"><button class="btn" id="chAdd">+ Aggiungi capitolo</button></div>'}
+    <details class="modes"><summary>Cosa vuol dire ogni formato?</summary><ul>
+    <li><b>Automatico:</b> tiene il PDF originale se il capitolo è leggero, altrimenti usa le pagine compresse. Va bene quasi sempre.</li>
+    <li><b>PDF originale:</b> identico al file, con testo e immagini, ma può pesare molto.</li>
+    <li><b>Pagine compresse:</b> ogni pagina diventa un'immagine leggera. Testo e figure restano uguali e Gemini li legge bene.</li>
+    <li><b>Solo testo:</b> solo il testo, identico all'originale, senza immagini. È il più leggero.</li></ul></details>
+    ${acts}<p id="prepMsg" class="mut" role="status"></p>`;
+  }else{
+    const opts=i=>P.ch.map((c,j)=>`<option value="${j}"${P.imgs[i].c===j?' selected':''}>${esc(c.title)}</option>`).join('');
+    el.innerHTML=`<h3 id="prepH">Dividi ${esc(P.name)} in capitoli</h3><p class="mut">Dai un nome ai capitoli e scegli sotto ogni foto a quale appartiene. Le foto vengono alleggerite restando leggibili.</p>
+    <div class="chl">${P.ch.map((c,i)=>`<div class="chr"><input type="text" class="ti" data-i="${i}" data-f="title" value="${esc(c.title)}" aria-label="Nome del capitolo ${i+1}"><span class="mut">${P.imgs.filter(x=>x.c===i).length} foto</span>${P.ch.length>1?`<button class="btn x" data-rmch="${i}" aria-label="Togli il capitolo ${i+1}">×</button>`:''}</div>`).join('')}</div>
+    <div class="row"><button class="btn" id="chAdd">+ Nuovo capitolo</button></div>
+    <div class="thumbs">${P.imgs.map((m,i)=>`<figure><img src="${m.url}" alt="${esc(m.f.name)}"><select data-img="${i}" aria-label="Capitolo della foto ${i+1}">${opts(i)}</select></figure>`).join('')}</div>
+    ${acts}<p id="prepMsg" class="mut" role="status"></p>`;
+  }
+}
+const prep=$('#prep');
+prep.addEventListener('input',e=>{
+  const t=e.target;if(!P)return;
+  if(t.dataset.img!==undefined){P.imgs[+t.dataset.img].c=+t.value;rPrep();return}
+  const i=+t.dataset.i,f=t.dataset.f;if(!f||!P.ch[i])return;
+  if(f==='on'){P.ch[i].on=t.checked;t.closest('.chr').classList.toggle('off',!t.checked)}
+  else if(f==='from'||f==='to'){const v=Math.max(1,Math.min(P.pages||1,parseInt(t.value)||1));P.ch[i][f]=v}
+  else P.ch[i][f]=t.value;
+  if(P.type==='img'&&f==='title')P.ch[i].title=t.value;
+});
+prep.addEventListener('change',e=>{if(P&&P.type==='img'&&e.target.dataset.f==='title')rPrep()});
+prep.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!P||P.busy)return;
+  if(b.dataset.rmch!==undefined){const i=+b.dataset.rmch;P.ch.splice(i,1);if(P.imgs)P.imgs.forEach(m=>{if(m.c===i)m.c=0;else if(m.c>i)m.c--});if(!P.ch.length)P.ch.push(P.type==='pdf'?{title:'Capitolo',from:1,to:P.pages,on:true,mode:'auto'}:{title:'Capitolo 1',on:true});rPrep();return}
+  if(b.id==='chAdd'){if(P.type==='pdf'){const l=P.ch[P.ch.length-1];P.ch.push({title:'Nuovo capitolo',from:Math.min(P.pages,(l?l.to:0)+1),to:P.pages,on:true,mode:'auto'})}else P.ch.push({title:'Capitolo '+(P.ch.length+1),on:true});rPrep();return}
+  if(b.id==='prepX'){closePrep();return}
+  if(b.id==='prepAdd'||b.id==='prepNb')await runPrep(b.id==='prepNb');
+});
+async function pdfText(from,to){
+  const out=[];
+  for(let p=from;p<=to;p++){const pg=await P.pdf.getPage(p);const tc=await pg.getTextContent();let s='';for(const it of tc.items){s+=it.str||'';if(it.hasEOL)s+='\n'}out.push(s.trim());pg.cleanup()}
+  return out.join('\n\n');
+}
+async function pdfPages(from,to,msg){
+  const parts=[];let size=0;
+  for(let p=from;p<=to;p++){
+    pst(msg+' pagina '+(p-from+1)+' di '+(to-from+1)+'…');
+    const pg=await P.pdf.getPage(p);const v1=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2,1100/v1.width)});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:ctx,viewport:vp}).promise;pg.cleanup();
+    const bl=await toJpeg(c,0.68);size+=bl.size;parts.push({mimeType:'image/jpeg',data:await b64(bl)});c.width=c.height=0;
+  }
+  return{parts,size};
+}
+async function buildPdf(c,msg){
+  const from=Math.min(c.from,c.to),to=Math.max(c.from,c.to),name=(c.title.trim()||'Capitolo')+' (pag. '+from+'-'+to+')';
+  if(c.mode==='text'){pst(msg+' estraggo il testo…');const t=await pdfText(from,to);if(t.trim())return{kind:'text',text:t,name,size:new Blob([t]).size};c={...c,mode:'pages'}}
+  if(c.mode==='pdf'||c.mode==='auto'){
+    try{
+      pst(msg+' preparo il PDF…');await loadJs(PDFLIB);
+      if(!P.lib)P.lib=await window.PDFLib.PDFDocument.load(await P.file.arrayBuffer(),{ignoreEncryption:true,updateMetadata:false});
+      const o=await window.PDFLib.PDFDocument.create();
+      const pg=await o.copyPages(P.lib,Array.from({length:to-from+1},(_,k)=>from-1+k));pg.forEach(x=>o.addPage(x));
+      const u=await o.save();
+      if(c.mode==='pdf'||u.length<=4*MB)return{kind:'inline',mime:'application/pdf',data:u8b64(u),name,size:u.length};
+    }catch(e){if(c.mode==='pdf')toast('Il PDF originale di «'+c.title+'» non si può separare: uso le pagine compresse')}
+  }
+  const r=await pdfPages(from,to,msg);
+  return{kind:'pages',parts:r.parts,name,size:r.size};
+}
+async function buildImg(i,msg){
+  const list=P.imgs.filter(m=>m.c===i);if(!list.length)return null;
+  const parts=[];let size=0;
+  for(let k=0;k<list.length;k++){pst(msg+' foto '+(k+1)+' di '+list.length+'…');const r=await compressImg(list[k].f);parts.push({mimeType:r.mime,data:r.data});size+=r.size}
+  return{kind:'pages',photos:true,parts,name:P.ch[i].title.trim()||'Capitolo '+(i+1),size};
+}
+const putNb=nb=>tx('readwrite',s=>{s.put(nb)});
+async function runPrep(each){
+  const sel=P.ch.map((c,i)=>({c,i})).filter(x=>P.type==='img'||x.c.on);
+  if(!sel.length){toast('Seleziona almeno un capitolo');return}
+  P.busy=true;prep.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);
+  const made=[],skipped=[];let firstNew=null;const cur=NB();let total=cur?nbInline(cur):0;
+  try{
+    for(let k=0;k<sel.length;k++){
+      const {c,i}=sel[k],msg='Capitolo '+(k+1)+' di '+sel.length+':';
+      const s=P.type==='pdf'?await buildPdf(c,msg):await buildImg(i,msg);if(!s)continue;
+      const w=inLen(s);
+      if(w>MAXINLINE){skipped.push(s.name);continue}
+      if(each){
+        const n={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+k,name:(P.type==='pdf'?c.title:s.name).trim()||'Capitolo',sources:[s],study:null,done:[],stats:{},chat:[],created:Date.now()+k};
+        NBS.push(n);await putNb(n).catch(()=>{});if(!firstNew)firstNew=n;made.push(s.name);
+      }else{
+        if(!cur||total+w>MAXINLINE){skipped.push(s.name);continue}
+        total+=w;cur.sources.push(s);made.push(s.name);
+      }
+    }
+  }catch(e){toast('Qualcosa è andato storto durante la preparazione: riprova con meno pagine')}
+  if(!each)save();
+  const skipMsg=skipped.length?' Non entrano ('+skipped.length+'): '+skipped.join(', ')+'. Dividili in parti più piccole o usa «Solo testo».':'';
+  closePrep();
+  if(each&&firstNew){if(cur&&!cur.sources.length&&!cur.study){NBS=NBS.filter(n=>n.id!==cur.id);dbDel(cur.id).catch(()=>{})}S.cur=firstNew.id;saveSet();toast('Creati '+made.length+' quaderni.'+skipMsg);go('quaderni')}
+  else{rFonti();rTabs();toast((made.length?'Aggiunti '+made.length+' capitoli.':'Nessun capitolo aggiunto.')+skipMsg)}
+}
+$('#splitIn').addEventListener('change',e=>{
+  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  const pdfs=fs.filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf'),imgs=fs.filter(f=>!pdfs.includes(f));
+  if(pdfs.length){if(fs.length>1)toast('Un PDF alla volta: apro «'+pdfs[0].name+'»');openPdfTool(pdfs[0])}
+  else openImgTool(imgs);
+});
 $('#files').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 const drop=$('#drop');
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
