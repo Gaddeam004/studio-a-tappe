@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Studio a tappe</title>
 <meta name="description" content="Carica i tuoi file di studio: Gemini crea roadmap, mappa, interrogazione e domande a sorpresa. Usa la tua chiave API.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n2ClQkpIvpdKWSsZHaLozqOM6cpAdK1gVh8SHzXBig0=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://generativelanguage.googleapis.com https://abacus.jasoncameron.dev; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#2446c8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -457,7 +459,12 @@ function newNb(){const n={id:'n'+Date.now().toString(36)+Math.random().toString(
 let toastT;
 function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},3200)}
 const libP={};
-function loadJs(u){return libP[u]||(libP[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>{delete libP[u];rej(new Error('lib'))};document.head.appendChild(s)}))}
+const SRI={
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js':'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js':'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js':'sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI',
+  'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js':'sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz'};
+function loadJs(u){if(!SRI[u])return Promise.reject(new Error('lib'));return libP[u]||(libP[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.integrity=SRI[u];s.crossOrigin='anonymous';s.referrerPolicy='no-referrer';s.onload=res;s.onerror=()=>{delete libP[u];rej(new Error('lib'))};document.head.appendChild(s)}))}
 const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
 const kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -658,7 +665,7 @@ async function openPdfTool(f){
     pst('Preparo il lettore PDF…');
     await loadJs(PDFJS);await loadJs(PDFJSW);
     const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=PDFJSW;
-    P.pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    P.pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;
     P.pages=P.pdf.numPages;
     P.ch=await detect(P.pdf);
     P.busy=false;rPrep();pst(P.ch.length>1?'Ho trovato '+P.ch.length+' capitoli. Controllali e correggili se serve.':'Non ho trovato capitoli: imposta tu le pagine.');
